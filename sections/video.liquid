@@ -1,0 +1,524 @@
+{%- comment -%}
+  Versiani — Video Focus v1.6
+  • Altura do vídeo (desktop/mobile) com px/vh.
+  • Posição do conteúdo (móvel/desktop) igual ao Media Grid (schema-safe).
+  • Título/Subtítulo: tamanho, negrito, COR DO TEXTO (por bloco), chip (preenchido/contorno),
+    fundo (cor+opacidade), borda (cor/largura/raio), padding. Fallbacks globais por seção.
+  • CTAs: sem sublinhado; modo preenchido/contorno + cores/borda (largura/raio).
+{%- endcomment -%}
+
+{%- liquid
+  assign __sid = section.id
+
+  assign H_D  = section.settings.vs_h_desktop | default: 520
+  assign HU_D = section.settings.vs_h_unit_desktop | default: 'px'
+  assign H_M  = section.settings.vs_h_mobile  | default: 420
+  assign HU_M = section.settings.vs_h_unit_mobile  | default: 'px'
+
+  assign FIT  = section.settings.object_fit | default: 'cover'
+  assign CONTROLS = section.settings.show_controls
+  assign content_max = section.settings.content_max_width | default: 640
+
+  assign overlay_color = section.settings.overlay_color
+  assign overlay_opacity = section.settings.overlay_opacity | default: 0
+
+  assign mpos = section.settings.mobile_text_position | default: 'mc'
+  assign dpos = section.settings.desktop_text_position | default: 'dcc'
+
+  if mpos == 'mtl'
+    assign m_classes = 'place-self-start text-start'
+  elsif mpos == 'mtc'
+    assign m_classes = 'place-self-start-center text-center'
+  elsif mpos == 'mtr'
+    assign m_classes = 'place-self-start-end text-end'
+  elsif mpos == 'mcl'
+    assign m_classes = 'place-self-center-start text-start'
+  elsif mpos == 'mc'
+    assign m_classes = 'place-self-center text-center'
+  elsif mpos == 'mcr'
+    assign m_classes = 'place-self-center-end text-end'
+  elsif mpos == 'mbl'
+    assign m_classes = 'place-self-end-start text-start'
+  elsif mpos == 'mbc'
+    assign m_classes = 'place-self-end-center text-center'
+  elsif mpos == 'mbr'
+    assign m_classes = 'place-self-end text-end'
+  else
+    assign m_classes = 'place-self-center text-center'
+  endif
+
+  if dpos == 'dtl'
+    assign d_classes = 'sm:place-self-start sm:text-start'
+  elsif dpos == 'dtc'
+    assign d_classes = 'sm:place-self-start-center sm:text-center'
+  elsif dpos == 'dtr'
+    assign d_classes = 'sm:place-self-start-end sm:text-end'
+  elsif dpos == 'dcl'
+    assign d_classes = 'sm:place-self-center-start sm:text-start'
+  elsif dpos == 'dcc'
+    assign d_classes = 'sm:place-self-center sm:text-center'
+  elsif dpos == 'dcr'
+    assign d_classes = 'sm:place-self-center-end sm:text-end'
+  elsif dpos == 'dbl'
+    assign d_classes = 'sm:place-self-end-start sm:text-start'
+  elsif dpos == 'dbc'
+    assign d_classes = 'sm:place-self-end-center sm:text-center'
+  elsif dpos == 'dbr'
+    assign d_classes = 'sm:place-self-end sm:text-end'
+  else
+    assign d_classes = 'sm:place-self-center sm:text-center'
+  endif
+-%}
+
+<style>
+  #vs-video-{{ __sid }}{
+    --vs-h-d: {{ H_D }}{{ HU_D }};
+    --vs-h-m: {{ H_M }}{{ HU_M }};
+    --vs-pad: clamp(12px, 2vw, 24px);
+    --vs-gap: clamp(8px, 1.6vw, 16px);
+    --vs-content-max: {{ content_max }}px;
+    --vs-overlay: rgb({{ overlay_color.rgb | default: '0 0 0' }} / {{ overlay_opacity | divided_by: 100.0 }});
+    -webkit-tap-highlight-color: transparent;
+    position: relative;
+    margin: 0;
+    {% if section.settings.full_bleed %}
+      --section-border-radius: 0 !important;
+      --rounded-frame: 0 !important;
+      --radius: 0 !important;
+    {% endif %}
+  }
+
+  /* Altura do vídeo */
+  #vs-video-{{ __sid }} .vs-video__wrap{
+    position: relative; width: 100%;
+    height: var(--vs-h-d);
+    overflow: hidden;
+    border-radius: var(--section-border-radius, 0);
+    background: #000;
+  }
+  @media (max-width: 749px){
+    #vs-video-{{ __sid }} .vs-video__wrap{ height: var(--vs-h-m); }
+  }
+
+  /* Mídia ocupa toda a área */
+  #vs-video-{{ __sid }} .vs-media,
+  #vs-video-{{ __sid }} .vs-media > *{
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+  }
+  #vs-video-{{ __sid }} video{
+    object-fit: {{ FIT }};
+    object-position: center;
+    display: block;
+    aspect-ratio: auto !important;
+    background: #000;
+  }
+  #vs-video-{{ __sid }} .vs-video__wrap [style*="padding-top"]{
+    padding-top: 0 !important; height: 100% !important;
+  }
+
+  /* Camada de posicionamento */
+  #vs-video-{{ __sid }} .vs-layer{
+    position: absolute; inset: 0; z-index: 2;
+    display: grid;
+  }
+  #vs-video-{{ __sid }} .vs-layer::before{
+    content: "";
+    position: absolute; inset: 0; z-index: -1;
+    background: var(--vs-overlay);
+    pointer-events: none;
+  }
+
+  /* Slot de conteúdo (recebe classes mapeadas) */
+  #vs-video-{{ __sid }} .vs-slot{
+    max-width: min(90vw, var(--vs-content-max));
+    display: grid; gap: var(--vs-gap);
+    padding: var(--vs-pad);
+    color: var(--color-foreground, currentColor);
+    text-shadow: 0 1px 18px rgba(0,0,0,.35);
+  }
+
+  /* Tipografia herda do tema; chips usam inline style */
+  #vs-video-{{ __sid }} .vs-title{ margin: 0; }
+  #vs-video-{{ __sid }} .vs-subtitle{ margin: 0; opacity: .9; }
+
+  /* CTA slim (sem sublinhado) */
+  #vs-video-{{ __sid }} .btn-slim{
+    display: inline-flex; align-items: center; justify-content: center;
+    width: auto; padding: .42em .8em; line-height: 1.1;
+    font: inherit; font-weight: 400 !important;
+    border: 0; border-radius: 4px;
+    text-decoration: none !important;
+    cursor: pointer; -webkit-appearance: none;
+  }
+  #vs-video-{{ __sid }} .prose .btn-slim{ margin-top: .5rem; }
+
+  /* Grupo de CTAs */
+  #vs-video-{{ __sid }} .vs-ctas{ display:flex; flex-wrap:wrap; gap: var(--vs-gap); }
+</style>
+
+<section id="vs-video-{{ __sid }}" class="vs-video-focus">
+  <div class="vs-video__wrap">
+    <div class="vs-media" aria-hidden="true">
+      {%- if section.settings.video != blank -%}
+        {{ section.settings.video
+          | video_tag:
+            autoplay: section.settings.autoplay,
+            loop: section.settings.loop,
+            muted: section.settings.muted,
+            controls: CONTROLS,
+            playsinline: true,
+            preload: 'metadata'
+        }}
+      {%- elsif section.settings.video_url != blank -%}
+        <video
+          {% if section.settings.autoplay %}autoplay{% endif %}
+          {% if section.settings.loop %}loop{% endif %}
+          {% if section.settings.muted %}muted{% endif %}
+          {% if CONTROLS %}controls{% endif %}
+          playsinline preload="metadata"
+          {% if section.settings.poster != blank %}poster="{{ section.settings.poster | image_url }}"{% endif %}
+          src="{{ section.settings.video_url | escape }}">
+        </video>
+      {%- else -%}
+        <div style="inset:0;position:absolute;display:grid;place-items:center;color:#fff;background:#111;">
+          <small>Nenhum vídeo selecionado.</small>
+        </div>
+      {%- endif -%}
+    </div>
+
+    <div class="vs-layer">
+      <div class="vs-slot {{ m_classes }} {{ d_classes }}">
+        <div class="prose">
+          {%- assign ctas_html = '' -%}
+          {%- for block in section.blocks -%}
+            {%- case block.type -%}
+
+              {%- when 'heading' -%}
+                {%- assign tag = block.settings.tag | default: 'h2' -%}
+                {%- assign bmode = block.settings.box_mode | default: 'none' -%}
+                {%- assign fs = block.settings.font_size | default: 32 -%}
+                {%- assign bold = block.settings.font_bold | default: false -%}
+                {%- assign tcolor = block.settings.text_color | default: section.settings.heading_text_color -%}
+                {%- assign bg = block.settings.bg_color -%}
+                {%- assign bgop = block.settings.bg_opacity | default: 0 -%}
+                {%- assign bc = block.settings.border_color | default: '#000000' -%}
+                {%- assign bw = block.settings.border_width | default: 0 -%}
+                {%- assign br = block.settings.border_radius | default: 4 -%}
+                {%- assign px = block.settings.pad_x | default: 10 -%}
+                {%- assign py = block.settings.pad_y | default: 6 -%}
+                {%- capture chip_style -%}
+                  display:inline-block; line-height:1.15; font-size: {{ fs }}px;
+                  {% if bold %}font-weight:700;{% else %}font-weight:400;{% endif %}
+                  {% if tcolor != blank %}color: {{ tcolor }};{% endif %}
+                  padding: {{ py }}px {{ px }}px; border-radius: {{ br }}px; text-decoration:none;
+                  {% if bmode == 'filled' %}
+                    background-color: rgb({{ bg.rgb }} / {{ bgop | divided_by: 100.0 }});
+                    border: {{ bw }}px solid transparent;
+                  {% elsif bmode == 'outline' %}
+                    background-color: transparent;
+                    border: {{ bw }}px solid {{ bc }};
+                  {% else %}
+                    background-color: transparent; border: 0;
+                  {% endif %}
+                {%- endcapture -%}
+                <{{ tag }} class="vs-title" style="{{ chip_style | strip }}" {{ block.shopify_attributes }}>
+                  {{ block.settings.text | escape }}
+                </{{ tag }}>
+
+              {%- when 'subheading' -%}
+                {%- assign bmode = block.settings.box_mode | default: 'none' -%}
+                {%- assign fs = block.settings.font_size | default: 18 -%}
+                {%- assign bold = block.settings.font_bold | default: false -%}
+                {%- assign tcolor = block.settings.text_color | default: section.settings.subheading_text_color -%}
+                {%- assign bg = block.settings.bg_color -%}
+                {%- assign bgop = block.settings.bg_opacity | default: 0 -%}
+                {%- assign bc = block.settings.border_color | default: '#000000' -%}
+                {%- assign bw = block.settings.border_width | default: 0 -%}
+                {%- assign br = block.settings.border_radius | default: 4 -%}
+                {%- assign px = block.settings.pad_x | default: 8 -%}
+                {%- assign py = block.settings.pad_y | default: 4 -%}
+                {%- capture chip_style -%}
+                  display:inline-block; line-height:1.2; font-size: {{ fs }}px;
+                  {% if bold %}font-weight:700;{% else %}font-weight:400;{% endif %}
+                  {% if tcolor != blank %}color: {{ tcolor }};{% endif %}
+                  padding: {{ py }}px {{ px }}px; border-radius: {{ br }}px; text-decoration:none;
+                  {% if bmode == 'filled' %}
+                    background-color: rgb({{ bg.rgb }} / {{ bgop | divided_by: 100.0 }});
+                    border: {{ bw }}px solid transparent;
+                  {% elsif bmode == 'outline' %}
+                    background-color: transparent;
+                    border: {{ bw }}px solid {{ bc }};
+                  {% else %}
+                    background-color: transparent; border: 0;
+                  {% endif %}
+                {%- endcapture -%}
+                <p class="vs-subtitle" style="{{ chip_style | strip }}" {{ block.shopify_attributes }}>
+                  {{ block.settings.text | escape }}
+                </p>
+
+              {%- when 'text' -%}
+                <div class="vs-richtext" {{ block.shopify_attributes }}>
+                  {{ block.settings.content }}
+                </div>
+
+              {%- when 'cta' -%}
+                {%- assign mode = block.settings.btn_style_mode | default: 'filled' -%}
+                {%- assign bg  = block.settings.button_background | default: '#000000' -%}
+                {%- assign fg  = block.settings.button_text_color | default: '#ffffff' -%}
+                {%- assign bc  = block.settings.button_border_color | default: '#000000' -%}
+                {%- assign bw  = block.settings.button_border_width | default: 1 -%}
+                {%- assign br  = block.settings.button_border_radius | default: 4 -%}
+                {%- capture btn_style -%}
+                  {% if mode == 'outline' %}
+                    background: transparent; color: {{ fg }}; border: {{ bw }}px solid {{ bc }};
+                  {% else %}
+                    background: {{ bg }}; color: {{ fg }}; border: {{ bw }}px solid transparent;
+                  {% endif %}
+                  border-radius: {{ br }}px; text-decoration: none !important;
+                {%- endcapture -%}
+                {%- capture one_cta -%}
+                  <a
+                    {{ block.shopify_attributes }}
+                    class="btn-slim"
+                    href="{{ block.settings.url | default: '#' }}"
+                    {% if block.settings.new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+                    style="{{ btn_style | strip }}"
+                  >
+                    {{ block.settings.label | default: 'Saiba mais' }}
+                  </a>
+                {%- endcapture -%}
+                {%- assign ctas_html = ctas_html | append: one_cta -%}
+
+            {%- endcase -%}
+          {%- endfor -%}
+
+          {%- if ctas_html != '' -%}
+            <div class="vs-ctas">{{ ctas_html }}</div>
+          {%- endif -%}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Versiani • Video Focus",
+  "tag": "section",
+  "class": "vs-video-focus",
+  "settings": [
+    { "type": "header", "content": "Mídia" },
+    { "type": "video", "id": "video", "label": "Vídeo (biblioteca Shopify)" },
+    { "type": "url", "id": "video_url", "label": "URL de vídeo (MP4 externa)" },
+    { "type": "image_picker", "id": "poster", "label": "Poster (opcional)" },
+
+    { "type": "header", "content": "Reprodução" },
+    { "type": "checkbox", "id": "autoplay", "label": "Autoplay", "default": true },
+    { "type": "checkbox", "id": "loop", "label": "Loop", "default": true },
+    { "type": "checkbox", "id": "muted", "label": "Mudo", "default": true },
+    { "type": "checkbox", "id": "show_controls", "label": "Mostrar controles nativos", "default": false },
+    {
+      "type": "select",
+      "id": "object_fit",
+      "label": "Enquadramento do vídeo",
+      "default": "cover",
+      "options": [
+        { "value": "cover", "label": "Cobrir (cover)" },
+        { "value": "contain", "label": "Conter (contain)" }
+      ]
+    },
+
+    { "type": "header", "content": "Altura do vídeo" },
+    { "type": "range", "id": "vs_h_desktop", "label": "Altura no desktop", "min": 200, "max": 900, "step": 10, "default": 520 },
+    {
+      "type": "select",
+      "id": "vs_h_unit_desktop",
+      "label": "Unidade (desktop)",
+      "default": "px",
+      "options": [
+        { "value": "px", "label": "px" },
+        { "value": "vh", "label": "vh" }
+      ]
+    },
+    { "type": "range", "id": "vs_h_mobile", "label": "Altura no mobile", "min": 160, "max": 720, "step": 10, "default": 420 },
+    {
+      "type": "select",
+      "id": "vs_h_unit_mobile",
+      "label": "Unidade (mobile)",
+      "default": "px",
+      "options": [
+        { "value": "px", "label": "px" },
+        { "value": "vh", "label": "vh" }
+      ]
+    },
+
+    { "type": "header", "content": "Posição do conteúdo (igual ao Media Grid)" },
+    {
+      "type": "select",
+      "id": "mobile_text_position",
+      "label": "Posição no mobile",
+      "options": [
+        { "value": "mtl", "label": "Topo esquerda" },
+        { "value": "mtc", "label": "Topo centro" },
+        { "value": "mtr", "label": "Topo direita" },
+        { "value": "mcl", "label": "Centro esquerda" },
+        { "value": "mc",  "label": "Centro centro" },
+        { "value": "mcr", "label": "Centro direita" },
+        { "value": "mbl", "label": "Baixo esquerda" },
+        { "value": "mbc", "label": "Baixo centro" },
+        { "value": "mbr", "label": "Baixo direita" }
+      ],
+      "default": "mc"
+    },
+    {
+      "type": "select",
+      "id": "desktop_text_position",
+      "label": "Posição no desktop",
+      "options": [
+        { "value": "dtl", "label": "Topo esquerda" },
+        { "value": "dtc", "label": "Topo centro" },
+        { "value": "dtr", "label": "Topo direita" },
+        { "value": "dcl", "label": "Centro esquerda" },
+        { "value": "dcc", "label": "Centro centro" },
+        { "value": "dcr", "label": "Centro direita" },
+        { "value": "dbl", "label": "Baixo esquerda" },
+        { "value": "dbc", "label": "Baixo centro" },
+        { "value": "dbr", "label": "Baixo direita" }
+      ],
+      "default": "dcc"
+    },
+
+    { "type": "header", "content": "Overlay" },
+    { "type": "color", "id": "overlay_color", "label": "Cor da sobreposição", "default": "#000000" },
+    { "type": "range", "id": "overlay_opacity", "label": "Opacidade", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 0 },
+
+    { "type": "header", "content": "Cores fallback (opcional)" },
+    { "type": "color", "id": "heading_text_color", "label": "Cor do texto — Título (fallback)" },
+    { "type": "color", "id": "subheading_text_color", "label": "Cor do texto — Subtítulo (fallback)" },
+
+    { "type": "header", "content": "Layout" },
+    { "type": "range", "id": "content_max_width", "label": "Largura máx. do conteúdo (px)", "min": 240, "max": 1200, "step": 10, "default": 640 },
+    { "type": "checkbox", "id": "full_bleed", "label": "Full-bleed (remover arredondamentos e margens)", "default": true }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "name": "Título",
+      "limit": 1,
+      "settings": [
+        { "type": "text", "id": "text", "label": "Texto", "default": "Título do vídeo" },
+        {
+          "type": "select",
+          "id": "tag",
+          "label": "Tag HTML",
+          "default": "h2",
+          "options": [
+            { "value": "h1", "label": "H1" },
+            { "value": "h2", "label": "H2" },
+            { "value": "h3", "label": "H3" }
+          ]
+        },
+        { "type": "header", "content": "Formatação" },
+        { "type": "range", "id": "font_size", "label": "Tamanho (px)", "min": 12, "max": 96, "step": 1, "default": 32 },
+        { "type": "checkbox", "id": "font_bold", "label": "Negrito", "default": false },
+        { "type": "color", "id": "text_color", "label": "Cor do texto" },
+        {
+          "type": "select",
+          "id": "box_mode",
+          "label": "Chip (fundo/borda)",
+          "default": "none",
+          "options": [
+            { "value": "none", "label": "Sem chip" },
+            { "value": "filled", "label": "Preenchido" },
+            { "value": "outline", "label": "Contorno" }
+          ]
+        },
+        { "type": "color", "id": "bg_color", "label": "Cor do fundo", "default": "#000000" },
+        { "type": "range", "id": "bg_opacity", "label": "Opacidade do fundo", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 0 },
+        { "type": "color", "id": "border_color", "label": "Cor da borda", "default": "#000000" },
+        { "type": "range", "id": "border_width", "label": "Largura da borda (px)", "min": 0, "max": 10, "step": 1, "default": 0 },
+        { "type": "range", "id": "border_radius", "label": "Raio da borda (px)", "min": 0, "max": 48, "step": 1, "default": 4 },
+        { "type": "range", "id": "pad_x", "label": "Padding horizontal (px)", "min": 0, "max": 40, "step": 1, "default": 10 },
+        { "type": "range", "id": "pad_y", "label": "Padding vertical (px)", "min": 0, "max": 28, "step": 1, "default": 6 }
+      ]
+    },
+    {
+      "type": "subheading",
+      "name": "Subtítulo",
+      "limit": 1,
+      "settings": [
+        { "type": "text", "id": "text", "label": "Texto", "default": "Subtítulo aqui (herda CSS do tema)" },
+        { "type": "header", "content": "Formatação" },
+        { "type": "range", "id": "font_size", "label": "Tamanho (px)", "min": 10, "max": 64, "step": 1, "default": 18 },
+        { "type": "checkbox", "id": "font_bold", "label": "Negrito", "default": false },
+        { "type": "color", "id": "text_color", "label": "Cor do texto" },
+        {
+          "type": "select",
+          "id": "box_mode",
+          "label": "Chip (fundo/borda)",
+          "default": "none",
+          "options": [
+            { "value": "none", "label": "Sem chip" },
+            { "value": "filled", "label": "Preenchido" },
+            { "value": "outline", "label": "Contorno" }
+          ]
+        },
+        { "type": "color", "id": "bg_color", "label": "Cor do fundo", "default": "#000000" },
+        { "type": "range", "id": "bg_opacity", "label": "Opacidade do fundo", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 0 },
+        { "type": "color", "id": "border_color", "label": "Cor da borda", "default": "#000000" },
+        { "type": "range", "id": "border_width", "label": "Largura da borda (px)", "min": 0, "max": 10, "step": 1, "default": 0 },
+        { "type": "range", "id": "border_radius", "label": "Raio da borda (px)", "min": 0, "max": 48, "step": 1, "default": 4 },
+        { "type": "range", "id": "pad_x", "label": "Padding horizontal (px)", "min": 0, "max": 40, "step": 1, "default": 8 },
+        { "type": "range", "id": "pad_y", "label": "Padding vertical (px)", "min": 0, "max": 28, "step": 1, "default": 4 }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "Texto rico",
+      "limit": 1,
+      "settings": [
+        { "type": "richtext", "id": "content", "label": "Conteúdo", "default": "<p>Descrição opcional.</p>" }
+      ]
+    },
+    {
+      "type": "cta",
+      "name": "CTA",
+      "limit": 3,
+      "settings": [
+        { "type": "text", "id": "label", "label": "Texto do botão", "default": "Ver Produto" },
+        { "type": "url",  "id": "url",   "label": "Link do botão" },
+        { "type": "checkbox", "id": "new_tab", "label": "Abrir em nova aba", "default": false },
+
+        { "type": "header", "content": "Estilo do botão" },
+        {
+          "type": "select",
+          "id": "btn_style_mode",
+          "label": "Modo",
+          "default": "filled",
+          "options": [
+            { "value": "filled", "label": "Preenchido" },
+            { "value": "outline", "label": "Contorno" }
+          ]
+        },
+        { "type": "color", "id": "button_background", "label": "Fundo (filled)", "default": "#000000" },
+        { "type": "color", "id": "button_text_color", "label": "Texto", "default": "#ffffff" },
+        { "type": "color", "id": "button_border_color", "label": "Borda (outline)", "default": "#000000" },
+        { "type": "range", "id": "button_border_width", "label": "Largura da borda (px)", "min": 0, "max": 10, "step": 1, "default": 1 },
+        { "type": "range", "id": "button_border_radius", "label": "Raio da borda (px)", "min": 0, "max": 48, "step": 1, "default": 4 }
+      ]
+    }
+  ],
+  "max_blocks": 16,
+  "presets": [
+    {
+      "name": "Versiani • Video Focus",
+      "blocks": [
+        { "type": "heading" },
+        { "type": "subheading" },
+        { "type": "cta", "settings": { "label": "Ver Produto" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

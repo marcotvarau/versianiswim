@@ -1,0 +1,441 @@
+{%- comment -%}
+  Versiani — Product Badges + Tape v3.2.2
+  • Tape (faixa rolante) por faixas de desconto + CSS inline com guarda.
+  • Badges: black_friday, discount, limited, sold_out, custom.
+  • Prioridade/limite + allow/deny (trata "(nenhum)" como vazio).
+  • Compat Liquid estrito (sem parênteses em if; sem múltiplos assigns por linha).
+{%- endcomment -%}
+
+{%- comment -%} ========== CSS INLINE (fallback; carrega 1x) ========== {%- endcomment -%}
+{%- if __vs_tape_css_once != '1' -%}
+<style id="vs-tape-css">
+/* ===== VS Tape / Badges ===== */
+product-card{display:block}
+.vs-tape{
+  position:absolute;left:0;right:0;top:0;
+  height:var(--tape-h,28px);
+  background:var(--tape-bg,#000);color:var(--tape-fg,#fff);
+  overflow:hidden;z-index:4;pointer-events:none;display:block;white-space:nowrap
+}
+.vs-tape.is-bottom{top:auto;bottom:0}
+.vs-tape__marquee{position:absolute;inset:0;display:flex;align-items:center;white-space:nowrap!important}
+.vs-tape__track{display:flex;align-items:center;gap:var(--tape-gap,28px);animation:vsTapeMarquee var(--tape-speed,14s) linear infinite;will-change:transform}
+.vs-tape__item,.vs-tape__sep{font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:12px;line-height:1;padding-inline:8px;white-space:nowrap!important}
+@keyframes vsTapeMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* Âncora correta (cards + PDP) */
+.product-card__media,
+.card__media,
+.media,
+.product__media,
+.product__media-item,
+.product-media,
+.product-media-container,
+.product-gallery__media{
+  position:relative !important;
+  overflow:hidden;
+}
+
+/* Se o contêiner tiver borda arredondada, a faixa herda */
+.product-card__media .vs-tape,
+.card__media .vs-tape,
+.media .vs-tape,
+.product__media .vs-tape,
+.product__media-item .vs-tape,
+.product-media .vs-tape,
+.product-media-container .vs-tape,
+.product-gallery__media .vs-tape{
+  border-radius:inherit;
+}
+
+/* Badges clicáveis acima da tape */
+.product-card__badge-list{position:absolute;left:8px;top:8px;z-index:5;pointer-events:none;display:flex;gap:6px;flex-wrap:wrap}
+.product-card__badge-list .badge{pointer-events:auto}
+</style>
+{%- assign __vs_tape_css_once = '1' -%}
+{%- endif -%}
+
+{%- comment -%} ========== 0) Parâmetros de chamada ========== {%- endcomment -%}
+{%- liquid
+  assign types_param = types | default: badge_types_override | default: blank
+  assign types_arr = blank
+  if types_param != blank
+    assign types_arr = types_param | replace: ' ', '' | downcase | split: ','
+  endif
+-%}
+
+{%- comment -%} ========== 1) SETTINGS (VS_*) + fallbacks do tema ========== {%- endcomment -%}
+{%- liquid
+  # Toggle de desconto: true só se AMBOS estiverem ON
+  assign VS_SHOW_DISCOUNT = false
+  if settings.vs_badge_show_discount
+    if settings.show_discount
+      assign VS_SHOW_DISCOUNT = true
+    endif
+  endif
+
+  assign VS_DISCOUNT_MODE = settings.vs_badge_discount_mode | default: settings.discount_mode
+  if VS_DISCOUNT_MODE == 'saving'
+    assign VS_DISCOUNT_MODE = 'amount'
+  endif
+  assign VS_MIN_PCT = settings.vs_badge_discount_min_pct | default: 0
+
+  assign VS_SHOW_SOLD_OUT = settings.vs_badge_show_sold_out_badge | default: settings.show_sold_out_badge
+
+  assign VS_BF_ON     = settings.vs_bf_enabled
+  assign VS_BF_TXT    = settings.vs_bf_label | default: 'BLACK FRIDAY'
+  assign VS_BF_TAG    = settings.vs_bf_tag   | default: 'black-friday'
+  assign VS_BF_COLL   = settings.vs_bf_collection_handle | default: 'black-friday'
+  assign VS_BF_BG     = settings.vs_bf_bg    | default: '#000000'
+  assign VS_BF_COLOR  = settings.vs_bf_color | default: '#FFF24A'
+  assign VS_BF_BORDER = settings.vs_bf_border| default: '#FFF24A'
+
+  assign VS_SHOW_LIMITED = settings.vs_badge_show_limited | default: true
+  assign VS_LIMITED_THR  = settings.vs_badge_limited_threshold | default: 5
+  assign VS_LIMITED_LBL  = settings.vs_badge_limited_label | default: 'Restam [[qty]]'
+
+  assign VS_LIMIT     = settings.vs_badges_limit | default: 2
+  assign VS_PRIO_CSV  = settings.vs_badges_priority | default: 'black_friday, discount, limited, sold_out, custom'
+  assign VS_PRIO      = VS_PRIO_CSV | split: ','
+
+  # Allow/Deny norm (trata "(nenhum)", "none", etc.)
+  assign VS_ALLOW_RAW = settings.vs_badges_allowlist
+  if VS_ALLOW_RAW == blank or VS_ALLOW_RAW == '(nenhum)' or VS_ALLOW_RAW == 'none' or VS_ALLOW_RAW == 'n/a' or VS_ALLOW_RAW == '-'
+    assign VS_ALLOW_RAW = ''
+  endif
+  assign VS_ALLOW_RAW = VS_ALLOW_RAW | strip | downcase | replace: ' ', ''
+  assign VS_ALLOW_PAD = ''
+  if VS_ALLOW_RAW != ''
+    assign VS_ALLOW_PAD = ',' | append: VS_ALLOW_RAW | append: ','
+  endif
+
+  assign VS_DENY_RAW = settings.vs_badges_denylist
+  if VS_DENY_RAW == blank or VS_DENY_RAW == '(nenhum)' or VS_DENY_RAW == 'none' or VS_DENY_RAW == 'n/a' or VS_DENY_RAW == '-'
+    assign VS_DENY_RAW = ''
+  endif
+  assign VS_DENY_RAW = VS_DENY_RAW | strip | downcase | replace: ' ', ''
+  assign VS_DENY_PAD = ''
+  if VS_DENY_RAW != ''
+    assign VS_DENY_PAD = ',' | append: VS_DENY_RAW | append: ','
+  endif
+-%}
+
+{%- comment -%} ========== 2) VARIÁVEIS DO PRODUTO ========== {%- endcomment -%}
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+
+  # Esgotado
+  assign is_sold_out = true
+  if product.available
+    assign is_sold_out = false
+  endif
+
+  # Promoção
+  assign is_on_sale = false
+  if variant and variant.available and variant.compare_at_price and variant.price
+    if variant.compare_at_price > variant.price
+      assign is_on_sale = true
+    endif
+  endif
+
+  # Desconto %
+  assign disc_pct = 0
+  if is_on_sale
+    assign save_amt = variant.compare_at_price | minus: variant.price
+    assign disc_pct = save_amt | times: 100.0 | divided_by: variant.compare_at_price | round
+  endif
+
+  # Discount OK (respeita toggles e % mínimo)
+  assign discount_ok = false
+  if VS_SHOW_DISCOUNT
+    if is_on_sale
+      if disc_pct >= VS_MIN_PCT
+        assign discount_ok = true
+      endif
+    endif
+  endif
+
+  # Estoque total (para "limited")
+  assign total_qty = 0
+  for v in product.variants
+    assign q = v.inventory_quantity | default: 0
+    if q < 0
+      assign q = 0
+    endif
+    assign total_qty = total_qty | plus: q
+  endfor
+
+  assign limited_ok = false
+  if VS_SHOW_LIMITED
+    if total_qty > 0
+      if total_qty <= VS_LIMITED_THR
+        assign limited_ok = true
+      endif
+    endif
+  endif
+
+  # Gatilhos Black Friday (tag e/ou coleção)
+  assign bf_ok = false
+  if VS_BF_ON
+    assign in_bf_tag = false
+    for t in product.tags
+      if t == VS_BF_TAG
+        assign in_bf_tag = true
+        break
+      endif
+    endfor
+
+    assign in_bf_collection = false
+    if collection and collection.handle == VS_BF_COLL
+      assign in_bf_collection = true
+    else
+      for c in product.collections
+        if c.handle == VS_BF_COLL
+          assign in_bf_collection = true
+          break
+        endif
+      endfor
+    endif
+
+    if in_bf_tag or in_bf_collection
+      assign bf_ok = true
+    endif
+  endif
+
+  # Custom badge via metafield (string CSV ou lista)
+  assign has_custom = false
+  if product.metafields.custom.badges != blank or product.metafields.custom.badges.value != blank
+    assign has_custom = true
+  endif
+-%}
+
+{%- comment -%} ========== 3) TAPE (faixa rolante) — configuração e seleção ========== {%- endcomment -%}
+{%- liquid
+  assign VS_TAPE_ON    = settings.vs_tape_enabled
+  assign VS_TAPE_POS   = settings.vs_tape_position | default: 'top'
+  assign VS_TAPE_H     = settings.vs_tape_height | default: 28
+  assign VS_TAPE_SPEED = settings.vs_tape_speed | default: 14
+  assign VS_TAPE_GAP   = settings.vs_tape_gap | default: 28
+  assign VS_TAPE_SEP   = settings.vs_tape_separator | default: '✦'
+
+  # Faixa 1 (≥80)
+  assign r1_from = settings.vs_tape_r1_from | default: 80
+  assign r1_to   = settings.vs_tape_r1_to   | default: 100
+  assign r1_bg   = settings.vs_tape_r1_bg   | default: '#E10600'
+  assign r1_fg   = settings.vs_tape_r1_fg   | default: '#FFFFFF'
+  assign r1_txt  = settings.vs_tape_r1_text | default: 'SUPER DESCONTO! [[discount]] OFF'
+
+  # Faixa 2 (60–79)
+  assign r2_from = settings.vs_tape_r2_from | default: 60
+  assign r2_to   = settings.vs_tape_r2_to   | default: 79
+  assign r2_bg   = settings.vs_tape_r2_bg   | default: '#000000'
+  assign r2_fg   = settings.vs_tape_r2_fg   | default: '#FFFFFF'
+  assign r2_txt  = settings.vs_tape_r2_text | default: 'BLACK VS [[discount]] OFF'
+
+  # Faixa 3 (40–59)
+  assign r3_from = settings.vs_tape_r3_from | default: 40
+  assign r3_to   = settings.vs_tape_r3_to   | default: 59
+  assign r3_bg   = settings.vs_tape_r3_bg   | default: '#383838'
+  assign r3_fg   = settings.vs_tape_r3_fg   | default: '#FFFFFF'
+  assign r3_txt  = settings.vs_tape_r3_text | default: 'ESPECIAL BLACK [[discount]] OFF'
+
+  # Faixa 4 (20–39)
+  assign r4_from = settings.vs_tape_r4_from | default: 20
+  assign r4_to   = settings.vs_tape_r4_to   | default: 39
+  assign r4_bg   = settings.vs_tape_r4_bg   | default: '#FFFFFF'
+  assign r4_fg   = settings.vs_tape_r4_fg   | default: '#111111'
+  assign r4_txt  = settings.vs_tape_r4_text | default: 'Black VS [[discount]] OFF'
+
+  # Faixa 5 (1–19)
+  assign r5_from = settings.vs_tape_r5_from | default: 1
+  assign r5_to   = settings.vs_tape_r5_to   | default: 19
+  assign r5_bg   = settings.vs_tape_r5_bg   | default: '#111111'
+  assign r5_fg   = settings.vs_tape_r5_fg   | default: '#FFFFFF'
+  assign r5_txt  = settings.vs_tape_r5_text | default: 'ESPECIAL BLACK [[discount]] OFF'
+
+  assign tape_enabled = false
+  assign tape_bg = ''
+  assign tape_fg = ''
+  assign tape_txt = ''
+  assign disc_label = disc_pct | append: '%'
+
+  if VS_TAPE_ON
+    if is_on_sale
+      if disc_pct >= r1_from
+        if disc_pct <= r1_to
+          assign tape_enabled = true
+          assign tape_bg = r1_bg
+          assign tape_fg = r1_fg
+          assign tape_txt = r1_txt
+        endif
+      endif
+      if tape_enabled == false
+        if disc_pct >= r2_from
+          if disc_pct <= r2_to
+            assign tape_enabled = true
+            assign tape_bg = r2_bg
+            assign tape_fg = r2_fg
+            assign tape_txt = r2_txt
+          endif
+        endif
+      endif
+      if tape_enabled == false
+        if disc_pct >= r3_from
+          if disc_pct <= r3_to
+            assign tape_enabled = true
+            assign tape_bg = r3_bg
+            assign tape_fg = r3_fg
+            assign tape_txt = r3_txt
+          endif
+        endif
+      endif
+      if tape_enabled == false
+        if disc_pct >= r4_from
+          if disc_pct <= r4_to
+            assign tape_enabled = true
+            assign tape_bg = r4_bg
+            assign tape_fg = r4_fg
+            assign tape_txt = r4_txt
+          endif
+        endif
+      endif
+      if tape_enabled == false
+        if disc_pct >= r5_from
+          if disc_pct <= r5_to
+            assign tape_enabled = true
+            assign tape_bg = r5_bg
+            assign tape_fg = r5_fg
+            assign tape_txt = r5_txt
+          endif
+        endif
+      endif
+    endif
+  endif
+
+  if tape_enabled
+    assign tape_label = tape_txt | replace: '[[discount]]', disc_label
+  endif
+-%}
+
+{%- comment -%} ========== 4) BADGES — candidatos por regra ========== {%- endcomment -%}
+{%- liquid
+  assign candidates = ''
+  if bf_ok
+    assign candidates = candidates | append: 'black_friday,'
+  endif
+  if discount_ok
+    assign candidates = candidates | append: 'discount,'
+  endif
+  if VS_SHOW_LIMITED and limited_ok
+    assign candidates = candidates | append: 'limited,'
+  endif
+  if VS_SHOW_SOLD_OUT and is_sold_out
+    assign candidates = candidates | append: 'sold_out,'
+  endif
+  if has_custom
+    assign candidates = candidates | append: 'custom,'
+  endif
+
+  # Prioridade + allow/deny + types override + limite
+  assign chosen_csv = ''
+  assign added_count = 0
+  for t0 in VS_PRIO
+    assign t = t0 | strip | downcase
+    if candidates contains t
+      assign allowed = true
+      if VS_ALLOW_PAD != ''
+        assign allowed = false
+        assign needle_allow = ',' | append: t | append: ','
+        if VS_ALLOW_PAD contains needle_allow
+          assign allowed = true
+        endif
+      endif
+
+      assign denied = false
+      if VS_DENY_PAD != ''
+        assign needle_deny = ',' | append: t | append: ','
+        if VS_DENY_PAD contains needle_deny
+          assign denied = true
+        endif
+      endif
+
+      assign passes_types = true
+      if types_arr != blank
+        assign passes_types = false
+        for x in types_arr
+          if x == t
+            assign passes_types = true
+            break
+          endif
+        endfor
+      endif
+
+      if allowed
+        if denied == false
+          if passes_types
+            assign chosen_csv = chosen_csv | append: t | append: ','
+            assign added_count = added_count | plus: 1
+            if added_count >= VS_LIMIT
+              break
+            endif
+          endif
+        endif
+      endif
+    endif
+  endfor
+
+  assign chosen = chosen_csv | split: ',' | uniq
+-%}
+
+{%- comment -%} ========== 5) SAÍDA — Tape (se houver) + Badges ========== {%- endcomment -%}
+{%- if tape_enabled and tape_label != blank -%}
+  <div class="vs-tape {% if VS_TAPE_POS == 'bottom' %}is-bottom{% endif %}"
+       style="--tape-bg: {{ tape_bg }}; --tape-fg: {{ tape_fg }}; --tape-h: {{ VS_TAPE_H }}px; --tape-gap: {{ VS_TAPE_GAP }}px; --tape-speed: {{ VS_TAPE_SPEED }}s;">
+    <div class="vs-tape__marquee" aria-hidden="true">
+      <div class="vs-tape__track">
+        {%- for i in (1..8) -%}
+          <span class="vs-tape__item">{{ tape_label }}</span><span class="vs-tape__sep">{{ VS_TAPE_SEP }}</span>
+        {%- endfor -%}
+      </div>
+      <div class="vs-tape__track" aria-hidden="true">
+        {%- for i in (1..8) -%}
+          <span class="vs-tape__item">{{ tape_label }}</span><span class="vs-tape__sep">{{ VS_TAPE_SEP }}</span>
+        {%- endfor -%}
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    var tape = document.currentScript.previousElementSibling;
+    if(!tape || !tape.classList || !tape.classList.contains('vs-tape') || tape.dataset.bound === '1') return;
+
+    // Seletores ampliados + prioridade para containers de mídia da PDP
+    var baseSel = '.product-card__media, .card__media, .media, .product__media, .product__media-item, .product-media, .product-media-container, .product-gallery__media, .product-gallery__media-wrapper, .product__media-wrapper, .product__media-list, .media-gallery, .media-gallery__viewport, .media-gallery__stage, .product-gallery';
+    var prioritySel = '.product__media, .product__media-wrapper, .media-gallery__stage, .product-gallery__media, .product-media-container, ' + baseSel;
+
+    // 1) tenta subir por ancestrais
+    var anchor = tape.closest(baseSel);
+
+    // 2) se não achou, tenta no documento na ordem de prioridade
+    if(!anchor) anchor = document.querySelector(prioritySel);
+
+    // 3) fallback: pega um candidato visível e “grande”
+    if(!anchor){
+      var list = Array.from(document.querySelectorAll(baseSel)).filter(function(el){
+        var r = el.getBoundingClientRect();
+        return r.width > 200 && r.height > 120 && getComputedStyle(el).display !== 'none';
+      });
+      if(list.length) anchor = list[0];
+    }
+
+    if(anchor){
+      anchor.appendChild(tape);
+      // Garante que o container corte a faixa
+      var cs = getComputedStyle(anchor);
+      if(cs.position === 'static') anchor.style.position = 'relative';
+      if(cs.overflow !== 'hidden') anchor.style.overflow = 'hidden';
+      tape.dataset.bound = '1';
+    }
+  })();
+  </script>
+{%- endif -%}

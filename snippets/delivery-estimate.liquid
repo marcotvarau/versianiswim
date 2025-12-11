@@ -1,0 +1,50 @@
+{%- liquid
+  assign min_days = product.metafields.custom.min_shipping_days | default: settings.delivery_min_days_default
+  assign max_days = product.metafields.custom.max_shipping_days | default: settings.delivery_max_days_default
+  assign handling = settings.delivery_handling_days | default: 0
+
+  assign holidays_raw = settings.delivery_holidays_br | strip
+  assign holidays_lines = holidays_raw | newline_to_br | split: '<br />'
+  assign holidays_json = '[]'
+  if holidays_lines.size > 0 and holidays_lines.first != ''
+    assign holidays_json = '['
+    for h in holidays_lines
+      assign h_clean = h | strip
+      if h_clean != ''
+        assign holidays_json = holidays_json | append: '"' | append: h_clean | append: '"'
+        unless forloop.last
+          assign holidays_json = holidays_json | append: ','
+        endunless
+      endif
+    endfor
+    assign holidays_json = holidays_json | append: ']'
+  endif
+-%}
+
+<div class="delivery-estimate" 
+     data-min="{{ min_days | plus: handling }}"
+     data-max="{{ max_days | plus: handling }}"
+     data-holidays='{{ holidays_json | escape }}'>
+  <div class="delivery-estimate__box">
+    <div class="delivery-estimate__title">
+      <span class="delivery-estimate__dot" aria-hidden="true"></span>
+      <span class="delivery-estimate__text">
+        Chegará <strong>até {{ max_days | plus: handling }}</strong> dias úteis
+        (<span class="delivery-estimate__to">--</span>)
+      </span>
+      <button class="delivery-estimate__info" type="button" aria-label="Informações" title="{{ settings.delivery_info_text }}">i</button>
+    </div>
+    <div class="delivery-estimate__helper">
+      {{ settings.delivery_info_text }}
+    </div>
+  </div>
+</div>
+
+<style>
+  .delivery-estimate__box{background:#f5f5f5;border-radius:12px;padding:14px 16px}
+  .delivery-estimate__title{display:flex;gap:8px;align-items:center;font-weight:600}
+  .delivery-estimate__dot{width:8px;height:8px;border-radius:999px;background:#198754}
+  .delivery-estimate__text{color:#198754}
+  .delivery-estimate__info{margin-left:auto;border:0;background:transparent;cursor:help;color:#198754;font-weight:700}
+  .delivery-estimate__helper{margin-top:6px;color:#222;font-weight:400}
+</style>

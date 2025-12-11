@@ -1,0 +1,81 @@
+{%- liquid
+  assign heading        = block.settings.heading
+  assign bg             = block.settings.bg
+  assign only_if_has    = block.settings.only_if_has
+  assign heading_size   = block.settings.heading_size
+  assign desc_size      = block.settings.desc_size
+  assign icon_size      = block.settings.icon_size
+  assign cols_desktop   = block.settings.cols_desktop
+  assign gap_px         = block.settings.gap_px
+
+  # Metafield: lista de metaobjects do tipo "feature"
+  assign features = product.metafields.custom.features.value
+
+  assign show_block = true
+  if only_if_has
+    if features == blank
+      assign show_block = false
+    elsif features.size == 0
+      assign show_block = false
+    endif
+  endif
+-%}
+
+{%- if show_block -%}
+<div class="vs-features" {{ block.shopify_attributes }} {% if bg != 'transparent' %}style="background: {{ bg }}"{% endif %}>
+  <div class="vs-features__inner">
+    {%- if heading != blank -%}
+      <h2 class="vs-features__heading" style="font-size: {{ heading_size }}px;">{{ heading }}</h2>
+    {%- endif -%}
+
+    {%- if features != blank and features.size > 0 -%}
+      <ul class="vs-features__list" style="gap: {{ gap_px }}px; --vs-cols: 1;">
+        {%- for f in features -%}
+          <li class="vs-feature">
+            <div class="vs-feature__icon" style="width: {{ icon_size }}px; min-width: {{ icon_size }}px; height: {{ icon_size }}px;">
+              {%- if f.icon -%}
+                <img
+                  src="{{ f.icon | image_url: width: 160 }}"
+                  alt="{{ f.title | default: 'Feature' | escape }}"
+                  loading="lazy"
+                  style="width: 100%; height: 100%; object-fit: contain;"
+                >
+              {%- endif -%}
+            </div>
+            <div class="vs-feature__text">
+              {%- if f.title -%}
+                <div class="vs-feature__title">{{ f.title }}</div>
+              {%- endif -%}
+              {%- if f.description -%}
+                <div class="vs-feature__desc" style="font-size: {{ desc_size }}px;">{{ f.description }}</div>
+              {%- endif -%}
+            </div>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- else -%}
+      {%- if request.design_mode -%}
+        <p style="opacity:.7">Nenhuma característica vinculada. Edite o produto e adicione itens no metafield <code>custom.features</code>.</p>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+
+  <style>
+    .vs-features { padding: clamp(16px, 3vw, 28px) 0; }
+    .vs-features__inner { width: min(1100px, 92%); margin: 0 auto; }
+    .vs-features__heading { margin: 0 0 12px; line-height: 1.2; }
+    .vs-features__list {
+      list-style: none; margin: 0; padding: 0;
+      display: grid;
+      grid-template-columns: repeat(var(--vs-cols), minmax(0, 1fr));
+    }
+    .vs-feature { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+    .vs-feature__title { font-weight: 600; font-size: 16px; line-height: 1.25; }
+    .vs-feature__desc  { opacity: .9; line-height: 1.4; }
+    @media (min-width: 900px){
+      .vs-features__list { --vs-cols: {{ cols_desktop }}; }
+      .vs-feature__title { font-size: 17px; }
+    }
+  </style>
+</div>
+{%- endif -%}

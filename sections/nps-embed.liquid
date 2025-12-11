@@ -1,0 +1,61 @@
+{% comment %}
+  Seção: nps-embed
+  Incorpora o formulário Airtable e repassa a querystring (?prefill_...&hide_...=true)
+{% endcomment %}
+<div id="nps-wrap" style="max-width:720px;margin:0 auto;padding:24px;">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Julius+Sans+One&display=swap');
+    #nps-wrap * { font-family: "Julius Sans One", sans-serif; }
+    .nps-title { font-size: 1.6rem; margin-bottom: .25rem; text-align:center; }
+    .nps-sub { opacity:.8; margin-bottom: 1rem; text-align:center; }
+    .nps-iframe { width: 100%; min-height: 760px; border: 0; }
+    @media (max-width: 640px){ .nps-iframe{ min-height: 920px; } }
+  </style>
+
+  {% if section.settings.title != blank %}
+    <h1 class="nps-title">{{ section.settings.title }}</h1>
+  {% endif %}
+  {% if section.settings.subtitle != blank %}
+    <p class="nps-sub">{{ section.settings.subtitle }}</p>
+  {% endif %}
+
+  <iframe id="nps-frame"
+          class="nps-iframe"
+          src="{{ section.settings.airtable_url }}"
+          allowfullscreen
+          referrerpolicy="no-referrer-when-downgrade"></iframe>
+</div>
+
+<script>
+  (function () {
+    var f = document.getElementById('nps-frame');
+    if (!f) return;
+    var pageQS = window.location.search; // ?prefill_...&hide_...=true
+    if (!pageQS || pageQS.length < 2) return;
+
+    try {
+      var src = new URL(f.getAttribute('src'), window.location.origin);
+      var hasQS = src.search && src.search.length > 1;
+      var joiner = hasQS ? '&' : '?';
+      f.src = src.origin + src.pathname + (src.search || '') + joiner + pageQS.substring(1);
+    } catch(e) {
+      var base = f.getAttribute('src');
+      var j = (base.indexOf('?')>-1) ? '&' : '?';
+      f.src = base + j + pageQS.replace(/^\?/, '');
+    }
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "NPS – Embed Airtable",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Título", "default": "Sua opinião importa 🖤" },
+    { "type": "text", "id": "subtitle", "label": "Subtítulo", "default": "Leva menos de 1 minuto. Obrigada por ajudar a melhorar a Versiani Swim." },
+    { "type": "text", "id": "airtable_url", "label": "URL do formulário Airtable (/form ou /embed/.../form)", "default": "https://airtable.com" }
+  ],
+  "presets": [
+    { "name": "NPS – Embed Airtable" }
+  ]
+}
+{% endschema %}

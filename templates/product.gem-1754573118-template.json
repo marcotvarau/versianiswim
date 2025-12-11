@@ -1,0 +1,192 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "blocks": {
+        "spectators_rFmUCU": {
+          "type": "spectators",
+          "settings": {
+            "spectator_count_color": "#272727"
+          }
+        },
+        "title": {
+          "type": "title",
+          "settings": {
+            "heading_tag": "h2"
+          }
+        },
+        "price": {
+          "type": "price",
+          "settings": {
+            "heading_price": "h3",
+            "show_taxes_notice": false,
+            "show_pix_discount": true,
+            "pix_color_bg": "",
+            "pix_color_ft": "",
+            "pix_color_gatilho": "",
+            "percent_pix_discount": 8
+          }
+        },
+        "rating": {
+          "type": "rating",
+          "settings": {
+            "show_empty": false
+          }
+        },
+        "payment_terms": {
+          "type": "payment_terms",
+          "settings": {}
+        },
+        "variant_picker": {
+          "type": "variant_picker",
+          "settings": {
+            "hide_sold_out_variants": false,
+            "stack_blocks": true,
+            "selector_mode": "block",
+            "color_mode": "variant",
+            "size_chart_page": "tabela-de-tamanhos"
+          }
+        },
+        "offer_q4bfAf": {
+          "type": "offer",
+          "disabled": true,
+          "settings": {
+            "text_alignment": "start",
+            "icon_position": "aligned",
+            "icon": "picto-truck",
+            "icon_width": 24,
+            "title": "FRETE GRÁTIS",
+            "content": "<p>Receba gratuitamente em qualquer lugar do Brasil fazendo seu pedido hoje<\/p>",
+            "background": "#e5f2ef",
+            "text_color": "#006c67"
+          }
+        },
+        "offer_8zhjpK": {
+          "type": "offer",
+          "settings": {
+            "text_alignment": "start",
+            "icon_position": "aligned",
+            "icon": "picto-award-gift",
+            "icon_width": 24,
+            "title": "SUA 1° COMPRA",
+            "content": "<p>Desconto exclusivo de <strong>10% OFF<\/strong> usando o cupom <strong>DESCONTO10<\/strong><\/p>",
+            "background": "#e5f2ef",
+            "text_color": "#006c67"
+          }
+        },
+        "barra_de_escassez_nx87bg": {
+          "type": "barra_de_escassez",
+          "disabled": true,
+          "settings": {
+            "count_main_color": "#b98c41",
+            "alt_progress": 6
+          }
+        },
+        "buy_buttons": {
+          "type": "buy_buttons",
+          "settings": {
+            "buy_button_text": "Comprar agora",
+            "atc_button_background": "#272727",
+            "atc_button_text_color": "#f1f1f1",
+            "habilitar_1clique": true,
+            "ativar_animacao_btn_compra": false,
+            "show_checkout_button": true,
+            "atc_button_text": "Adicionar ao carrinho",
+            "payment_button_background": "#ececec",
+            "payment_button_text_color": "#272727"
+          }
+        },
+        "payment_meths_zhMEn4": {
+          "type": "payment_meths",
+          "disabled": true,
+          "settings": {
+            "payments_title": ""
+          }
+        },
+        "simulator_shipping_GP8HDe": {
+          "type": "simulator-shipping",
+          "disabled": true,
+          "settings": {
+            "title_simulator_ship": "Calcule o frete",
+            "mostrarboxmelhorloja": true,
+            "prazoenvio": "Envio em 24hrs da loja",
+            "infoadicional": "após aprovação do pagamento",
+            "nomeloja": "Dropmeta",
+            "enderecoloja": "Alameda Rio Negro, 550 - Alphaville Industrial, Barueri - SP, 06454-000",
+            "margin_top": "18",
+            "margin_bottom": "0",
+            "fundobotaoconsultar": "#000000",
+            "corlocalizacao": "#ff6606",
+            "cordescricao": "#51a559"
+          }
+        },
+        "description": {
+          "type": "description",
+          "settings": {
+            "collapse_content": false
+          }
+        }
+      },
+      "block_order": [
+        "spectators_rFmUCU",
+        "title",
+        "price",
+        "rating",
+        "payment_terms",
+        "variant_picker",
+        "offer_q4bfAf",
+        "offer_8zhjpK",
+        "barra_de_escassez_nx87bg",
+        "buy_buttons",
+        "payment_meths_zhMEn4",
+        "simulator_shipping_GP8HDe",
+        "description"
+      ],
+      "settings": {
+        "full_width": true,
+        "min_installment_value": 50,
+        "show_fixed_add_to_cart": true,
+        "desktop_media_width": 50,
+        "desktop_media_layout": "carousel_thumbnails_bottom",
+        "mobile_media_size": "expanded",
+        "mobile_carousel_control": "floating_dots",
+        "enable_video_autoplay": false,
+        "enable_video_looping": true,
+        "enable_image_zoom": true,
+        "max_image_zoom_level": 3,
+        "background": "",
+        "background_gradient": "",
+        "text_color": "",
+        "input_background": "rgba(0,0,0,0)",
+        "input_text_color": "",
+        "product_card_text_color": ""
+      }
+    },
+    "related-products": {
+      "type": "related-products",
+      "settings": {
+        "recommendations_count": 7,
+        "products": [],
+        "full_width": false,
+        "stack_products": false,
+        "show_progress_bar": false,
+        "products_per_row_mobile": "1",
+        "products_per_row_desktop": 4,
+        "subheading": "",
+        "title": "Você pode gostar",
+        "content": "",
+        "background": "",
+        "background_gradient": "",
+        "text_color": "",
+        "heading_color": "",
+        "heading_gradient": "",
+        "product_card_background": "",
+        "product_card_text_color": ""
+      }
+    }
+  },
+  "order": [
+    "main",
+    "related-products"
+  ]
+}

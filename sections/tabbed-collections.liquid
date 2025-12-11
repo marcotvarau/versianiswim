@@ -1,0 +1,90 @@
+{% comment %}
+  Seção “Coleções em Abas”
+  Permite até 5 abas, cada uma apontando para uma coleção diferente.
+{% endcomment %}
+
+<section
+  id="shopify-section-{{ section.id }}"
+  class="shopify-section shopify-section--tabbed-collections"
+>
+  <div class="tabbed-collections">
+
+    {%- if section.blocks.size > 1 -%}
+      <ul class="tabs-nav">
+        {%- for block in section.blocks -%}
+          <li>
+            <button
+              type="button"
+              class="tabs-nav__item {% if forloop.first %}is-active{% endif %}"
+              data-tab="{{ block.id }}"
+              aria-controls="pane-{{ block.id }}"
+            >
+              {{ block.settings.label 
+                 | default: block.settings.collection.title }}
+            </button>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+
+    <div class="tabs-nav__content">
+      {%- for block in section.blocks -%}
+        <div
+          id="pane-{{ block.id }}"
+          class="tabs-nav__pane {% if forloop.first %}is-active{% endif %}"
+          data-content="{{ block.id }}"
+        >
+          <div class="grid grid--uniform">
+            {%- assign coll = collections[block.settings.collection] -%}
+            {%- for product in coll.products limit: section.settings.products_count -%}
+              {% render 'product-item', product: product %}
+            {%- endfor -%}
+          </div>
+        </div>
+      {%- endfor -%}
+    </div>
+
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Coleções em Abas",
+  "max_blocks": 5,
+  "blocks": [
+    {
+      "type": "collection",
+      "name": "Aba de coleção",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Rótulo da aba"
+        },
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Coleção"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "type": "range",
+      "id": "products_count",
+      "label": "Produtos por aba",
+      "min": 1,
+      "max": 50,
+      "step": 1,
+      "default": 8
+    }
+  ],
+  "presets": [
+    {
+      "name": "Coleções em Abas",
+      "category": "Coleções"
+    }
+  ]
+}
+{% endschema %}

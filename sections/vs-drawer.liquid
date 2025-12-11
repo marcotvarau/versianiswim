@@ -1,0 +1,2866 @@
+{%- assign free_shipping_threshold = settings.cart_free_shipping_threshold
+  | default: 399
+  | times: 100
+-%}
+
+{%- assign vs_reco_handles = "
+top-fita-preto-1,
+calcinha-fita-preto-1,
+top-fita-verde-cancun,
+calcinha-fita-enseada,
+top-fita-rosa-choque,
+top-fita-folia,
+top-fita-verde-frais
+" | strip | replace: ' ', '' -%}
+{%- assign handles_arr = vs_reco_handles | split: ',' | compact -%}
+
+<div id="vs-cart-root" class="vs-cart" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Seu carrinho">
+  <div class="vs-cart__overlay" data-vs-close></div>
+
+  <aside class="vs-cart__panel" tabindex="-1">
+        <!-- HEADER -->
+    <header class="vs-head">
+      <div class="vs-head__row">
+        <div class="vs-head__left">
+          <h4 class="vs-title">Seu carrinho</h4>
+          <span class="vs-badge" id="vs-count">0</span>
+        </div>
+        <button type="button" class="tap-area vs-iconbtn vs-cart__close" data-vs-close aria-label="Fechar"></button>
+      </div>
+
+      <!-- BARRA DE BRINDES + FRETE (3 FAIXAS: BRINDES / BARRA / FRETE) -->
+      <div class="vs-prog" id="vs-prog" aria-label="Progresso de benefícios">
+        <div
+          class="vs-prog__thumbs"
+          id="vs-prog-thumbs"
+          data-auto-gifts="true"
+          data-oos-mode="dim"
+        >
+
+          {%- comment -%}
+            LANE SUPERIOR — BRINDES (blocks gift_tier)
+          {%- endcomment -%}
+                    <div class="vs-prog__lane vs-prog__lane--gifts">
+            {%- for block in section.blocks -%}
+              {%- if block.type == 'gift_tier'
+                    and block.settings.gift_threshold > 0 -%}
+
+                {%- assign gift_prod = nil -%}
+                {%- if block.settings.gift_product != blank -%}
+                  {%- assign gift_prod = all_products[block.settings.gift_product] -%}
+                {%- endif -%}
+
+                {%- assign gift_title = block.settings.gift_title -%}
+                {%- assign gift_image = block.settings.gift_image -%}
+                {%- assign gift_handle = '' -%}
+
+                {%- if gift_prod -%}
+                  {%- assign gift_handle = gift_prod.handle -%}
+                  {%- if gift_title == blank -%}
+                    {%- assign gift_title = gift_prod.title -%}
+                  {%- endif -%}
+                  {%- if gift_image == blank -%}
+                    {%- assign gift_image = gift_prod.featured_image -%}
+                  {%- endif -%}
+                {%- endif -%}
+
+                <div
+                  class="vs-gthumb"
+                  {{ block.shopify_attributes }}
+                  data-allow-buy="{{ block.settings.gift_allow_buy }}"
+                  data-th-brl="{{ block.settings.gift_threshold | default: 0 }}"
+                  data-title="{{ gift_title | default: 'Brinde' | escape }}"
+                  data-file="{% if gift_image != blank %}{{ gift_image | img_url: '540x' }}{% endif %}"
+                  data-handles="{% if gift_handle != blank %}{{ gift_handle }}{% endif %}{% if block.settings.gift_extra_handles != blank %}{% if gift_handle != blank %},{% endif %}{{ block.settings.gift_extra_handles | strip }}{% endif %}"
+                  data-accum="{{ block.settings.gift_accum | default: true }}"
+                >
+                  {%- if gift_image != blank -%}
+                    <div class="vs-gthumb__img">
+                      <img
+                        src="{{ gift_image | img_url: '540x' }}"
+                        alt="{{ gift_title | default: 'Brinde' | escape }}"
+                        loading="lazy"
+                      >
+                    </div>
+                  {%- else -%}
+                    <div class="vs-gthumb__img">
+                      <span>🎁</span>
+                    </div>
+                  {%- endif -%}
+                  <small class="vs-gthumb__label">
+                    {{ gift_title | default: 'Brinde' }}
+                  </small>
+                </div>
+
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+
+
+          {%- comment -%}
+            LANE CENTRAL — BARRA + PINS NUMÉRICOS
+          {%- endcomment -%}
+          <div class="vs-prog__barwrap">
+            <div class="vs-prog__bar">
+              <span class="vs-prog__fill" id="vs-prog-fill"></span>
+              <ul class="vs-prog__pins" id="vs-prog-pins" aria-hidden="true"></ul>
+            </div>
+          </div>
+
+          {%- comment -%}
+            LANE INFERIOR — FRETE (até 4 modalidades)
+          {%- endcomment -%}
+          <div class="vs-prog__lane vs-prog__lane--ship">
+            {%- if section.settings.vs_shipping_1_enabled and section.settings.vs_shipping_1_threshold > 0 -%}
+              <div
+                class="vs-gmark"
+                data-th-brl="{{ section.settings.vs_shipping_1_threshold | default: 0 }}"
+                data-label="{{ section.settings.vs_shipping_1_label | default: 'Frete Econômico Grátis' }}"
+              >
+                <div class="vs-gmark__icon">
+                  {%- if section.settings.vs_shipping_1_icon != blank -%}
+                    <img
+                      src="{{ section.settings.vs_shipping_1_icon | image_url: width: 64 }}"
+                      alt="{{ section.settings.vs_shipping_1_label | default: 'Frete Econômico Grátis' | escape }}"
+                      loading="lazy"
+                    >
+                  {%- else -%}
+                    <b>🚚</b>
+                  {%- endif -%}
+                </div>
+                <small class="vs-gmark__label">
+                  {{ section.settings.vs_shipping_1_label | default: 'Frete Econômico Grátis' }}
+                </small>
+              </div>
+            {%- endif -%}
+
+            {%- if section.settings.vs_shipping_2_enabled and section.settings.vs_shipping_2_threshold > 0 -%}
+              <div
+                class="vs-gmark"
+                data-th-brl="{{ section.settings.vs_shipping_2_threshold | default: 0 }}"
+                data-label="{{ section.settings.vs_shipping_2_label | default: 'Frete Expresso Grátis' }}"
+              >
+                <div class="vs-gmark__icon">
+                  {%- if section.settings.vs_shipping_2_icon != blank -%}
+                    <img
+                      src="{{ section.settings.vs_shipping_2_icon | image_url: width: 64 }}"
+                      alt="{{ section.settings.vs_shipping_2_label | default: 'Frete Expresso Grátis' | escape }}"
+                      loading="lazy"
+                    >
+                  {%- else -%}
+                    <b>🚚</b>
+                  {%- endif -%}
+                </div>
+                <small class="vs-gmark__label">
+                  {{ section.settings.vs_shipping_2_label | default: 'Frete Expresso Grátis' }}
+                </small>
+              </div>
+            {%- endif -%}
+
+            {%- if section.settings.vs_shipping_3_enabled and section.settings.vs_shipping_3_threshold > 0 -%}
+              <div
+                class="vs-gmark"
+                data-th-brl="{{ section.settings.vs_shipping_3_threshold | default: 0 }}"
+                data-label="{{ section.settings.vs_shipping_3_label | default: 'Envio Prioritário' }}"
+              >
+                <div class="vs-gmark__icon">
+                  {%- if section.settings.vs_shipping_3_icon != blank -%}
+                    <img
+                      src="{{ section.settings.vs_shipping_3_icon | image_url: width: 64 }}"
+                      alt="{{ section.settings.vs_shipping_3_label | default: 'Envio Prioritário' | escape }}"
+                      loading="lazy"
+                    >
+                  {%- else -%}
+                    <b>⚡</b>
+                  {%- endif -%}
+                </div>
+                <small class="vs-gmark__label">
+                  {{ section.settings.vs_shipping_3_label | default: 'Envio Prioritário' }}
+                </small>
+              </div>
+            {%- endif -%}
+
+            {%- if section.settings.vs_shipping_4_enabled and section.settings.vs_shipping_4_threshold > 0 -%}
+              <div
+                class="vs-gmark"
+                data-th-brl="{{ section.settings.vs_shipping_4_threshold | default: 0 }}"
+                data-label="{{ section.settings.vs_shipping_4_label | default: 'Envio Premium' }}"
+              >
+                <div class="vs-gmark__icon">
+                  {%- if section.settings.vs_shipping_4_icon != blank -%}
+                    <img
+                      src="{{ section.settings.vs_shipping_4_icon | image_url: width: 64 }}"
+                      alt="{{ section.settings.vs_shipping_4_label | default: 'Envio Premium' | escape }}"
+                      loading="lazy"
+                    >
+                  {%- else -%}
+                    <b>⚡</b>
+                  {%- endif -%}
+                </div>
+                <small class="vs-gmark__label">
+                  {{ section.settings.vs_shipping_4_label | default: 'Envio Premium' }}
+                </small>
+              </div>
+            {%- endif -%}
+          </div> <!-- /lane frete -->
+
+        </div> <!-- /vs-prog__thumbs -->
+
+        <!-- Texto da etapa atual / próxima (sempre 1 linha) -->
+        <div class="vs-next" id="vs-next" aria-live="polite"></div>
+      </div>
+    </header>
+
+
+    <!-- BODY -->
+    <div class="vs-cart__body" id="vs-scroll">
+      <ul class="vs-items" id="vs-items" aria-live="polite" aria-busy="true"></ul>
+
+      <!-- EMPTY -->
+      <div class="vs-empty" id="vs-empty" hidden
+           data-coll-a-handle="beachwearvertudo" data-coll-a-title="Biquínis mais vendidos"
+           data-coll-b-handle="fitness" data-coll-b-title="Fitness mais vendidos">
+        <div class="vs-empty__head">
+          <h4 class="vs-empty__title">Carrinho Vazio</h4>
+          <p class="vs-empty__subtitle">Nossas recomendações pra você</p>
+        </div>
+        <section class="vs-sugg">
+          <header class="vs-sugg__header"><h5 class="vs-sugg__title" id="vs-sugg-a-title">Biquínis mais vendidos</h5></header>
+          <div class="vs-sugg__trackwrap"><div class="vs-recos__track vs-sugg__track" id="vs-sugg-a-track" role="list"></div></div>
+        </section>
+        <section class="vs-sugg">
+          <header class="vs-sugg__header"><h5 class="vs-sugg__title" id="vs-sugg-b-title">Fitness mais vendidos</h5></header>
+          <div class="vs-sugg__trackwrap"><div class="vs-recos__track vs-sugg__track" id="vs-sugg-b-track" role="list"></div></div>
+        </section>
+      </div>
+
+      <!-- RECOMENDADOS -->
+      <section class="vs-recos" id="vs-recos">
+        <h4 class="vs-recos__title">Você também pode gostar</h4>
+        <div class="vs-recos__track" id="vs-recos-track" role="list"></div>
+        <script type="application/json" class="vs-recos-handles" data-handles='{{ handles_arr | json }}'></script>
+      </section>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="vs-cart__footer">
+      <div class="vs-cart__totals" id="vs-totals" hidden>
+        <div class="vs-subline" id="vs-subline">0 itens · —</div>
+        <div class="vs-econ" id="vs-econ" hidden>ECONOMIA TOTAL: —</div>
+        <div class="vs-benefits" id="vs-benefits"></div>
+        <div class="vs-total"><span>Total:</span> <strong id="vs-total">—</strong></div>
+      </div>
+      <div class="vs-cart__actions" id="vs-actions">
+        <a href="{{ routes.cart_url }}/checkout" class="button button--primary vs-checkout">Finalizar Compra</a>
+      </div>
+      <div class="vs-home-actions" id="vs-home-actions" hidden>
+        <a href="{{ routes.root_url }}" class="button button--primary vs-checkout">Ir para a Loja</a>
+      </div>
+    </footer>
+  </aside>
+
+  <!-- VARIANT SHEET -->
+  <div class="vs-sheet" id="vs-var-sheet" hidden aria-hidden="true">
+    <div class="vs-sheet__overlay" data-close="1"></div>
+    <div class="vs-sheet__panel" role="dialog" aria-modal="true" aria-label="Selecionar variações">
+      <div class="vs-slider" id="vs-sheet-slider">
+        <button class="vs-sheet__x" data-close="1" aria-label="Fechar">×</button>
+        <button class="vs-slider__prev" type="button" aria-label="Anterior">‹</button>
+        <div class="vs-slider__track" id="vs-sheet-track"></div>
+        <button class="vs-slider__next" type="button" aria-label="Próxima">›</button>
+        <div class="vs-slider__nav" id="vs-sheet-dots"></div>
+      </div>
+
+      <div class="vs-sheet__body">
+        <h2 class="vs-sheet__title" id="vs-sheet-title">Produto</h2>
+        <div class="vs-sheet__prices">
+          <div class="vs-sheet__pix" id="vs-sheet-pix">—</div>
+          <div class="vs-sheet__six" id="vs-sheet-six">—</div>
+        </div>
+
+        <div class="vs-opts" id="vs-opts"></div>
+
+        <details class="vs-collapsible" id="vs-sheet-desc" hidden>
+          <summary>Características</summary>
+          <div class="vs-collapsible__content" id="vs-sheet-desc-content"></div>
+        </details>
+      </div>
+
+      <div class="vs-sheet__footer">
+        <button class="button button--primary vs-sheet__add" id="vs-add" disabled>Adicionar ao carrinho</button>
+      </div>
+    </div>
+  </div>
+  <div class="vs-giftmodal" id="vs-giftmodal" hidden aria-hidden="true">
+    <div class="vs-giftmodal__overlay" data-giftmodal-close></div>
+    <div class="vs-giftmodal__panel" role="dialog" aria-modal="true" aria-label="Detalhes do brinde">
+      <button
+        type="button"
+        class="vs-giftmodal__close"
+        data-giftmodal-close
+        aria-label="Fechar"
+      >
+        ×
+      </button>
+
+      <div class="vs-giftmodal__slider">
+        <button
+          type="button"
+          class="vs-giftmodal__nav vs-giftmodal__nav--prev"
+          data-giftmodal-prev
+          aria-label="Imagem anterior"
+        >
+          ‹
+        </button>
+
+        <div class="vs-giftmodal__track" id="vs-giftmodal-track"></div>
+
+        <button
+          type="button"
+          class="vs-giftmodal__nav vs-giftmodal__nav--next"
+          data-giftmodal-next
+          aria-label="Próxima imagem"
+        >
+          ›
+        </button>
+
+        <div class="vs-giftmodal__dots" id="vs-giftmodal-dots"></div>
+      </div>
+
+      <div class="vs-giftmodal__body">
+        <h3 class="vs-giftmodal__title" id="vs-giftmodal-title"></h3>
+        <div class="vs-giftmodal__desc" id="vs-giftmodal-desc"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #vs-cart-root{
+    --vs-bg:#fff; --vs-fg:#111; --vs-border:rgba(0,0,0,.12);
+    --bar-track:#1a1a1a;
+    --bar-fill:linear-gradient(
+      90deg,
+      {{ section.settings.vs_bar_gradient_from | default: '#F1DD76' }} 0%,
+      {{ section.settings.vs_bar_gradient_to   | default: '#EF2223' }} 100%
+    );
+    --badge-bg:#2A2A2A; --badge-fg:#fff;
+    --reco-w:132px; --reco-w-lg:140px;
+    --thumb-border: 1px solid rgba(0,0,0,.12);
+    --thumb-earned: 3px;
+    --thumb-earned-color: {{ settings.vs_thumb_accent_color | default: '#FF8800' }};
+    --sugg-header-h:32px;--sugg-padding-y:20px;
+    --reco-info-h-sm:112px;--reco-info-h-lg:118px;
+    --sugg-h-sm:calc(var(--reco-w)+var(--reco-info-h-sm)+var(--sugg-header-h)+var(--sugg-padding-y));
+    --sugg-h-lg:calc(var(--reco-w-lg)+var(--reco-info-h-lg)+var(--sugg-header-h)+var(--sugg-padding-y));
+    --gift-bg:#FFF9C9; --gift-accent:#FFD441;
+    --gift-chip-bg:linear-gradient(90deg,#991E1E,#731616); --gift-chip-fg:#fff;
+    --qty-spinner:#9aa0a6;
+    --qty-ok-bg:#16A34A;
+    --qty-ok-fg:#fff;
+  }
+  #vs-cart-root .vs-cart__totals{
+    gap: 3px;
+    margin-bottom: 3px;
+  }
+  #vs-cart-root .vs-subline{
+    font-size: .84rem;
+  }
+  #vs-cart-root .vs-econ{
+    font-size: .82rem;
+  }
+  #vs-cart-root .vs-benefits{
+    font-size: .78rem;
+    margin-top: 0;
+  }
+
+
+  *{-webkit-tap-highlight-color:transparent}
+  body.vs-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+
+  .vs-cart{
+    position:fixed;
+    inset:0;
+    z-index:2147483647 !important;
+  }
+  .vs-cart[hidden]{display:none}
+
+  .vs-cart__overlay{
+    position:absolute;inset:0;
+    background:rgba(0,0,0,.45);
+    backdrop-filter:saturate(1.1) blur(2px);
+    opacity:0;
+    transition:opacity .25s ease;
+  }
+  .vs-cart__panel{
+    position:absolute;top:0;right:0;height:100%;width:min(420px,100%);
+    background:#fff;color:var(--vs-fg);
+    box-shadow:0 10px 30px rgba(0,0,0,.18);
+    transform:translateX(110%);
+    will-change:transform;
+    transition:transform .36s cubic-bezier(.2,.8,.2,1);
+    display:flex;flex-direction:column;
+  }
+  .vs-cart[aria-hidden="false"] .vs-cart__overlay{opacity:1}
+  .vs-cart[aria-hidden="false"] .vs-cart__panel{transform:translateX(0)}
+
+  .vs-head{
+    position:sticky;top:0;z-index:10;
+    background:#fff;border-bottom:1px solid var(--vs-border);
+    padding:6px 10px 8px;
+  }
+  .vs-head__row{
+    display:grid;grid-template-columns:1fr auto;
+    gap:10px;align-items:center;margin-bottom:4px;
+  }
+  .vs-head__left{display:flex;align-items:center;gap:8px;min-width:0}
+  .vs-title{font-size:.95rem;margin:0;font-weight:600}
+  .vs-badge{
+    min-width:22px;height:22px;border-radius:999px;
+    background:var(--badge-bg);color:var(--badge-fg);
+    display:inline-grid;place-items:center;
+    font-size:.8rem;font-weight:700;line-height:1;
+  }
+  .vs-iconbtn{
+    position:relative;display:block;width:32px;height:32px;
+    border:0;background:transparent;color:inherit;border-radius:8px;
+  }
+  .vs-iconbtn::before{
+    content:"×";position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    font-size:22px;font-weight:800;line-height:1;
+  }
+
+  /* ===== Barra de progresso ===== */
+  .vs-prog{
+    display:grid;
+    gap:4px;
+    margin-top:2px;
+    transition: opacity .22s ease, filter .22s ease;
+    will-change: opacity;
+  }
+  .vs-prog.is-hidden{
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+  }
+
+  .vs-prog__thumbs{
+    display:grid;
+    grid-template-rows:auto auto auto;
+    row-gap:4px;
+  }
+
+  .vs-prog__lane{
+    position:relative;
+    min-height:46px;
+  }
+
+  .vs-prog__barwrap{
+    position:relative;
+    margin-block:0;
+  }
+
+  .vs-prog__bar{
+    position:relative;
+    width:100%;
+    height:10px;
+    border-radius:5px;
+    background:var(--bar-track);
+    overflow:visible;
+  }
+
+  .vs-prog__fill{
+    position:absolute;
+    left:0;top:0;bottom:0;
+    width:0%;
+    background:var(--bar-fill);
+    transition: width .36s cubic-bezier(.2,.8,.2,1);
+  }
+
+  .vs-prog__pins{
+    position:absolute;
+    inset:0;
+    list-style:none;
+    margin:0;
+    padding:0;
+    pointer-events:none;
+  }
+  .vs-prog__pins li{
+    position:absolute;
+    top:50%;
+    transform:translate(-50%,-50%);
+    width:16px;height:16px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.5);
+    display:grid;place-items:center;
+    font-size:.6rem;font-weight:600;
+    background:rgba(0,0,0,.55);
+    color:#fff;
+    box-shadow:0 1px 2px rgba(0,0,0,.28);
+  }
+  .vs-prog__pins li.is-hit,
+  .vs-prog__pins li.is-current{
+    background:#fff;
+    color:#000;
+    border-color:var(--thumb-earned-color);
+    box-shadow:0 0 0 2px rgba(0,0,0,.08);
+  }
+
+  .vs-gmark,
+  .vs-gthumb{
+    position:absolute;
+    top:0;
+    left:0;
+    transform:translateX(-50%);
+    text-align:center;
+    font-size:.75rem;
+  }
+  .vs-gthumb.is-oos img{
+    filter: grayscale(1) brightness(.65);
+    opacity:.6;
+  }
+  .vs-gthumb.is-oos .vs-gthumb__label{opacity:.6;}
+
+  .vs-gmark__icon,
+  .vs-gthumb__img{
+    width:26px;
+    height:26px;
+    border-radius:6px;
+    border:var(--thumb-border);
+    display:grid;
+    place-items:center;
+    background:#fff;
+    overflow:hidden;
+    margin-inline:auto;
+  }
+  .vs-gmark__icon img,
+  .vs-gthumb__img img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+  }
+
+  .vs-gmark__label,
+  .vs-gthumb__label{
+    display:block;
+    margin-top:2px;
+    font-size:.64rem;
+    line-height:1.15;
+    max-width:60px;
+    margin-inline:auto;
+    white-space:normal;
+    word-wrap:break-word;
+  }
+
+  .vs-gmark.is-earned .vs-gmark__icon,
+  .vs-gthumb.is-earned .vs-gthumb__img,
+  .vs-gmark.is-current .vs-gmark__icon,
+  .vs-gthumb.is-current .vs-gthumb__img{
+    box-shadow:0 0 0 2px var(--thumb-earned-color);
+  }
+
+  .vs-gmark.is-current .vs-gmark__label,
+  .vs-gthumb.is-current .vs-gthumb__label{
+    font-weight:700;
+  }
+
+  @keyframes vsPulse{
+    0%{transform:scale(1);}
+    40%{transform:scale(1.08);}
+    100%{transform:scale(1);}
+  }
+
+  .vs-next{
+    margin-top:4px;
+    font-size:.78rem;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .vs-next strong{font-weight:800;}
+
+  /* BODY / ITEMS */
+  .vs-cart__body{
+    padding:8px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    overflow-y:auto;
+    overflow-x:hidden;
+    scrollbar-width:none;
+    background:#fff;color:#111;
+    flex:1;
+  }
+  .vs-cart__body::-webkit-scrollbar{display:none}
+
+  .vs-items{
+    list-style:none;margin:0;padding:0;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .vs-item{
+    position:relative;
+    display:grid;
+    grid-template-columns:82px 1fr;
+    gap:8px;
+    padding:8px 6px;
+    background:#fff;
+    flex:0 0 100%;
+  }
+
+  .vs-item.is-gift{
+    background:var(--gift-bg);
+    border-left:3px solid var(--gift-accent);
+  }
+
+  .vs-item-img{
+    position:relative;width:82px;
+    aspect-ratio:4/5;
+    border-radius:8px;overflow:hidden;
+    align-self:start;background:#fff;
+  }
+  .vs-item-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .vs-img-badge{
+    position:absolute;left:6px;top:6px;
+    min-width:20px;height:20px;
+    padding:0 6px;border-radius:999px;
+    background:#1e1e1e;color:#fff;
+    font-size:.7rem;font-weight:700;
+    display:grid;place-items:center;
+  }
+  .vs-item-meta{
+    display:grid;
+    grid-template-rows:auto auto auto 1fr;
+    row-gap:2px;
+    align-content:stretch;
+    padding-right:96px;
+  }
+  .vs-item-title{
+    font-size:.76rem;font-weight:500;
+    line-height:1.2;margin:0;
+    word-break:break-word;
+  }
+  .vs-item-variant{font-size:.76rem;opacity:.85;margin:0}
+  .vs-item-price{display:grid;gap:2px;margin-top:0}
+  .vs-price-old{font-size:.74rem;color:#A7A7A7}
+  .vs-price-now{font-size:.9rem;font-weight:700;color:#111}
+
+  .vs-coupon{
+    width:180px;height:22px;
+    border-radius:3px;
+    background:linear-gradient(90deg,#006C67,#01A19A);
+    overflow:hidden;
+    position:relative;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);
+    margin-top:4px;
+  }
+  .vs-coupon__tape{
+    position:absolute;inset:0;
+    display:flex;align-items:center;gap:48px;
+    white-space:nowrap;color:#fff;
+    font-size:.64rem;font-weight:700;
+    padding:0 10px;
+    animation:vsMarquee 2.55s linear infinite;
+  }
+  @keyframes vsMarquee{
+    from{transform:translateX(0)}
+    to{transform:translateX(-50%)}
+  }
+
+  .vs-item-qty{
+    position:absolute;top:4px;right:4px;
+    display:inline-flex;align-items:center;gap:4px;
+    padding:0;background:transparent;border:0;
+  }
+  .vs-item-qty button{
+    width:18px;height:18px;border:0;
+    background:transparent;color:#111;
+    cursor:pointer;position:relative;
+    font-size:0;line-height:0;
+  }
+  .vs-item-qty button::before,
+  .vs-item-qty button::after{
+    content:"";position:absolute;left:50%;top:50%;
+    width:10px;height:2px;background:#111;
+    transform:translate(-50%,-50%);
+  }
+  .vs-item-qty [data-act="inc"]::after{
+    transform:translate(-50%,-50%) rotate(90deg);
+  }
+  .vs-item-qty [data-act="dec"]::after{display:none}
+  .vs-item-qty input{
+    width:18px;text-align:center;
+    background:transparent;border:0;
+    color:#111;font-weight:400;font-size:.8rem;
+    padding:0;
+  }
+
+  .vs-item.is-gift .vs-item-meta{padding-right:12px;}
+  .vs-gift-badge,.vs-item.is-gift .vs-img-badge,
+  .vs-item.is-gift .vs-gift-tag{display:none!important;}
+  .vs-item.is-gift .vs-gift-chip{
+    display:inline-flex;align-items:center;justify-content:center;
+    height:16px;padding:0 6px;border-radius:10px;
+    background:var(--gift-chip-bg);color:var(--gift-chip-fg);
+    font-size:.62rem;font-weight:800;letter-spacing:.02em;
+    text-transform:uppercase;line-height:1;
+    margin-right:6px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 1px 0 rgba(0,0,0,.10);
+  }
+  .vs-item.is-gift .vs-item-title{
+    display:flex;align-items:center;gap:6px;
+    min-width:0;font-weight:500;
+  }
+  .vs-item.is-gift .vs-item-price{margin-top:0}
+  .vs-item.is-gift .vs-item-variant,
+  .vs-item.is-gift .vs-item-price,
+  .vs-item.is-gift .vs-coupon{display:none!important;}
+
+  /* Gifts em 2 colunas */
+  #vs-cart-root .vs-item.is-gift{
+    flex:0 0 calc(50% - 6px);
+    max-width:calc(50% - 6px);
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    gap:6px;
+    padding:4px 6px;
+    min-height:auto;
+  }
+  #vs-cart-root .vs-item.is-gift .vs-item-img{
+    width:42px;
+    aspect-ratio:1/1;
+    border-radius:7px;
+  }
+  #vs-cart-root .vs-item.is-gift .vs-item-meta{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding-right:0;
+    row-gap:0;
+    min-width:0;
+    min-height:42px;
+  }
+  #vs-cart-root .vs-item.is-gift .vs-item-title{
+    font-size:.72rem;
+    white-space:normal;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  #vs-cart-root .vs-item.is-gift .vs-gift-chip{
+    flex:0 0 auto;
+    height:16px;
+    padding:0 6px;
+    border-radius:10px;
+    white-space:nowrap;
+  }
+  #vs-cart-root .vs-item.is-gift .vs-item-qty{
+    display:none!important;
+  }
+
+  /* Botão checkout */
+  #vs-cart-root .vs-cart__actions .vs-checkout{
+    display:block;
+    inline-size:260px;
+    margin-inline:auto;
+    padding-block:8px;
+    font-size:.9rem;
+  }
+
+  /* Qty feedback (spinner + check) */
+  .vs-item-qty[aria-busy="true"]{
+    pointer-events:none;
+    opacity:.55;
+  }
+  .vs-item-qty::after{
+    content:"";
+    position:absolute;
+    left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    width:18px;height:18px;border-radius:50%;
+    border:2px solid var(--qty-spinner);
+    border-right-color:transparent;
+    animation:vsSpin .8s linear infinite;
+    opacity:0;
+    transition:opacity .15s ease;
+    z-index:1;pointer-events:none;
+  }
+  .vs-item-qty[aria-busy="true"]::after{opacity:1;}
+  .vs-item-qty[data-state="ok"]::after{
+    content:"✓";
+    display:grid;place-items:center;
+    font-size:12px;font-weight:800;
+    background:var(--qty-ok-bg);
+    color:var(--qty-ok-fg);
+    border:0;animation:none;opacity:1;
+  }
+  .vs-item-qty[data-state="err"]{animation:vsShake .28s ease;}
+  @keyframes vsSpin{to{transform:translate(-50%,-50%) rotate(360deg);}}
+  @keyframes vsShake{
+    0%,100%{transform:translate(0,0);}
+    25%{transform:translate(2px,0);}
+    50%{transform:translate(-2px,0);}
+    75%{transform:translate(-1px,0);}
+  }
+
+  /* Recos / Empty */
+  .vs-recos{display:grid;gap:8px}
+  .vs-recos__title{font-size:.9rem;margin:0;color:#111;font-weight:500}
+  .vs-recos__track{
+    display:flex;gap:10px;
+    overflow-x:auto;overflow-y:hidden;
+    padding-bottom:2px;
+    -ms-overflow-style:none;scrollbar-width:none;
+  }
+  .vs-recos__track::-webkit-scrollbar{display:none}
+  .vs-reco{
+    flex:0 0 var(--reco-w);max-width:var(--reco-w);
+    background:#fff;border:1px solid #eee;border-radius:12px;
+    overflow:hidden;cursor:pointer;color:#111;
+    display:flex;flex-direction:column;
+  }
+  @media (min-width:700px){
+    .vs-reco{flex-basis:var(--reco-w-lg);max-width:var(--reco-w-lg);}
+  }
+  .vs-reco__img{aspect-ratio:1/1;overflow:hidden;display:grid;place-items:center}
+  .vs-reco__img img{width:100%;height:100%;object-fit:cover;display:block}
+  .vs-reco__info{padding:8px;display:grid;gap:4px}
+  .vs-reco__title{
+    font-size:.76rem;line-height:1.2;font-weight:500;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .vs-reco__pricepix{font-weight:700;font-size:.8rem}
+  .vs-reco__pricepix .vs-npix{
+    font-size:.62rem;opacity:.8;margin-left:4px;font-weight:600;
+  }
+  .vs-reco__micro{font-size:.68rem;opacity:.8;line-height:1.15}
+  .vs-reco__cta{margin-top:6px}
+  .vs-reco__cta .button{
+    width:100%;padding:5px 8px;
+    border-radius:8px;font-size:.72rem;
+  }
+
+  .vs-empty{display:grid;gap:12px;contain:layout}
+  .vs-empty__head{text-align:center}
+  .vs-empty__title{margin:0 0 4px;font-weight:800;font-size:1.06rem}
+  .vs-empty__subtitle{margin:0;opacity:.8}
+  .vs-sugg{
+    border:1px solid #e5e5e5;border-radius:12px;
+    background:#fff;padding:10px;
+    display:grid;grid-template-rows:auto 1fr;
+    max-height:var(--sugg-h-sm);overflow:hidden;
+  }
+  @media (min-width:700px){
+    .vs-sugg{max-height:var(--sugg-h-lg);}
+  }
+  .vs-sugg__header{display:flex;justify-content:center;align-items:center}
+  .vs-sugg__title{margin:0;font-size:.95rem;font-weight:700;text-align:center}
+  .vs-sugg__trackwrap{
+    margin-top:8px;height:100%;
+    overflow-x:auto;overflow-y:hidden;
+    -ms-overflow-style:none;scrollbar-width:none;
+  }
+  .vs-sugg__trackwrap::-webkit-scrollbar{display:none}
+  .vs-sugg__track{display:flex;gap:10px;align-items:flex-start}
+
+  .vs-cart__footer{
+    padding:8px 10px;border-top:1px solid var(--vs-border);
+    background:#fff;margin-top:auto;
+  }
+  .vs-cart__totals{display:grid;gap:4px;margin-bottom:4px}
+  .vs-subline{font-size:.86rem;opacity:.95}
+  .vs-freight.is-free{color:#127A41;font-weight:700}
+  .vs-total{display:flex;gap:8px;align-items:center;font-size:.96rem}
+  .vs-total strong{font-size:1rem}
+  .vs-econ{font-size:.86rem;color:#127A41;font-weight:700}
+  .vs-econ__break{
+    display:block;
+    font-size:.74rem;
+    font-weight:400;
+    margin-top:2px;
+  }
+  .vs-benefits{font-size:.8rem;opacity:.9;margin-top:2px}
+  .vs-benefits strong{font-weight:700}
+
+  /* Variant sheet */
+  .vs-sheet[hidden]{display:none!important}
+  .vs-sheet{position:fixed;inset:0;z-index:2147483647;display:block}
+  .vs-sheet__overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+
+  .vs-sheet__panel{
+    position:absolute;left:auto;right:0;bottom:0;width:min(420px,100%);
+    background:#fff;border-radius:16px 16px 0 0;padding-top:0;
+    transform:translateY(105%);transition:transform .36s cubic-bezier(.2,.8,.2,1);
+    max-height:90vh;display:flex;flex-direction:column;overflow:hidden
+  }
+  .vs-sheet[aria-hidden="false"] .vs-sheet__panel{transform:translateY(0)}
+  #vs-sheet-slider{
+    position:relative;overflow:hidden;
+    background:#000;margin:0;border-radius:16px 16px 0 0;
+  }
+  .vs-slider__track{display:flex;transition:transform .25s ease}
+  .vs-slide{
+    flex:0 0 100%;
+    display:grid;place-items:center;
+    background:#000;
+  }
+  .vs-slide img{width:100%;height:auto;display:block;vertical-align:bottom}
+  .vs-sheet__x{
+    position:absolute;right:10px;top:10px;
+    width:34px;height:34px;border-radius:999px;
+    border:1px solid #fff;background:rgba(0,0,0,.5);
+    color:#fff;display:grid;place-items:center;
+    font-weight:800;font-size:18px;line-height:1;
+    z-index:7;cursor:pointer;
+  }
+  .vs-slider__prev,.vs-slider__next{
+    position:absolute;top:50%;transform:translateY(-50%);
+    width:36px;height:36px;border-radius:999px;
+    border:0;background:#111;color:#fff;
+    display:grid;place-items:center;z-index:6;
+  }
+  .vs-slider__prev{left:6px}
+  .vs-slider__next{right:6px}
+  .vs-slider__nav{
+    position:absolute;left:0;right:0;bottom:8px;
+    display:flex;justify-content:center;gap:6px;z-index:5;
+  }
+  .vs-dot{
+    width:7px;height:7px;border-radius:999px;
+    background:#ddd;
+  }
+  .vs-dot.is-active{background:#111}
+  .vs-sheet__body{
+    padding:12px;
+    display:grid;gap:10px;
+    overflow:auto;
+  }
+  .vs-sheet__title{margin:0 0 2px;font-size:1.02rem}
+  .vs-sheet__prices{display:grid;gap:4px}
+  .vs-sheet__pix{font-weight:800}
+  .vs-sheet__six{opacity:.85}
+  .vs-opts{display:grid;gap:6px}
+  .vs-values{display:flex;flex-wrap:wrap;gap:3px}
+  .vs-pill{
+    border:1px solid #111;border-radius:6px;
+    background:#fff;color:#111;
+    padding:10px 14px;
+    min-width:44px;min-height:40px;
+    display:inline-grid;place-items:center;
+    font-weight:600;
+  }
+  .vs-pill[aria-pressed="true"]{
+    background:#111;color:#fff;border-color:#111;
+  }
+  .vs-pill:disabled{opacity:.35;cursor:not-allowed}
+  .vs-sheet__footer{
+    padding:12px 16px 14px;
+    border-top:1px solid var(--vs-border);
+  }
+  .vs-sheet__add{
+    width:100%;
+    display:inline-flex;
+    justify-content:center;
+    align-items:center;
+  }
+
+  /* Modal detalhes do brinde */
+  .vs-giftmodal[hidden]{display:none!important;}
+  .vs-giftmodal{
+    position:fixed;
+    inset:0;
+    z-index:1100;
+  }
+  .vs-giftmodal__overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,.55);
+    backdrop-filter:blur(2px);
+  }
+  .vs-giftmodal__panel{
+    position:absolute;
+    inset:auto 0 0 auto;
+    width:min(420px,100%);
+    max-height:90vh;
+    background:#fff;
+    border-radius:16px 16px 0 0;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .vs-giftmodal__close{
+    position:absolute;
+    right:10px;
+    top:10px;
+    width:34px;
+    height:34px;
+    border-radius:999px;
+    border:1px solid #fff;
+    background:rgba(0,0,0,.5);
+    color:#fff;
+    display:grid;
+    place-items:center;
+    font-weight:800;
+    font-size:18px;
+    line-height:1;
+    z-index:7;
+  }
+  .vs-giftmodal__slider{
+    position:relative;
+    overflow:hidden;
+    background:#000;
+    z-index:2147483647;
+  }
+  .vs-giftmodal__track{
+    display:flex;
+    transition:transform .25s ease;
+  }
+  .vs-giftmodal__slide{
+    flex:0 0 100%;
+    display:grid;
+    place-items:center;
+    background:#000;
+  }
+  .vs-giftmodal__slide img{
+    width:100%;
+    height:auto;
+    display:block;
+  }
+  .vs-giftmodal__nav{
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    width:36px;
+    height:36px;
+    border-radius:999px;
+    border:0;
+    background:#111;
+    color:#fff;
+    display:grid;
+    place-items:center;
+    z-index:6;
+    cursor:pointer;
+  }
+  .vs-giftmodal__nav--prev{left:6px;}
+  .vs-giftmodal__nav--next{right:6px;}
+  .vs-giftmodal__dots{
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:8px;
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    z-index:5;
+  }
+  .vs-giftmodal__dot{
+    width:7px;
+    height:7px;
+    border-radius:999px;
+    border:0;
+    padding:0;
+    background:#ddd;
+  }
+  .vs-giftmodal__dot.is-active{
+    background:#fff;
+  }
+  .vs-giftmodal__body{
+    padding:12px;
+    display:grid;
+    gap:8px;
+  }
+  .vs-giftmodal__title{
+    margin:0;
+    font-size:.98rem;
+    font-weight:600;
+  }
+  .vs-giftmodal__desc{
+    font-size:.86rem;
+    line-height:1.4;
+    max-height:160px;
+    overflow:auto;
+  }
+</style>
+
+
+<script>
+(function(){
+  const VS_CART_TYPE = '{{ settings.cart_type | default: "drawer" }}';
+  const VS_USE_VS_DRAWER = VS_CART_TYPE === 'vs_drawer';
+  const SHIPPING_SAVE_CENTS = 1700; // R$ 17,00 de economia média de frete
+
+  const onReady = (fn) => {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', fn, { once: true });
+    } else {
+      fn();
+    }
+  };
+
+  onReady(() => {
+    try { main(); } catch (e) { console.error('[vs-cart] init error', e); }
+  });
+
+  function main(){
+    const $root = document.getElementById('vs-cart-root');
+    if (!$root) return;
+    if ($root.dataset.vsInit === '1') return;
+    $root.dataset.vsInit = '1';
+
+    const $  = (s, c = document) => c.querySelector(s);
+    const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
+    const esc =(s)=>(s||'').toString()
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;')
+      .replace(/'/g,'&#039;');
+    const fmtCents = (c)=>{
+      try{
+        return new Intl.NumberFormat('pt-BR',{
+          style:'currency',currency:'BRL'
+        }).format((c||0)/100).replace(/\s/g,'');
+      }catch(_){
+        return 'R$'+((c||0)/100).toFixed(2).replace('.',',');
+      }
+    };
+    const fmtReais = (r)=>'R$'+String(Math.max(0,Math.floor(r))).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+    const toCents=(v)=>{
+      if(v==null) return 0;
+      const n=Number(v);
+      if(!isFinite(n)) return 0;
+      return (n>=1000 && Number.isInteger(n))? n : Math.round(n*100);
+    };
+
+        const els = {
+      overlay:$('.vs-cart__overlay',$root),
+      panel:$('.vs-cart__panel',$root),
+      body:$('.vs-cart__body',$root),
+      items:$('#vs-items',$root),
+      empty:$('#vs-empty',$root),
+      recosWrap:$('#vs-recos',$root),
+      recosTrack:$('#vs-recos-track',$root),
+      totals:$('#vs-totals',$root),
+      actions:$('#vs-actions',$root),
+      homeActions:$('#vs-home-actions',$root),
+      subline:$('#vs-subline',$root),
+      econ:$('#vs-econ',$root),
+      total:$('#vs-total',$root),
+      benefits:$('#vs-benefits',$root),
+      badge:$('#vs-count',$root),
+      fill:$('#vs-prog-fill',$root),
+      pins:$('#vs-prog-pins',$root),
+      thumbsRoot:$('#vs-prog-thumbs',$root),
+      next:$('#vs-next',$root),
+
+      giftModal: {
+        root: $('#vs-giftmodal', $root),
+        overlay: $('#vs-giftmodal .vs-giftmodal__overlay', $root),
+        panel: $('#vs-giftmodal .vs-giftmodal__panel', $root),
+        track: $('#vs-giftmodal-track', $root),
+        dots: $('#vs-giftmodal-dots', $root),
+        title: $('#vs-giftmodal-title', $root),
+        desc: $('#vs-giftmodal-desc', $root),
+        btnPrev: $('[data-giftmodal-prev]', $root),
+        btnNext: $('[data-giftmodal-next]', $root),
+      },
+    };
+
+
+    const API={
+      get:()=>fetch('/cart.js',{credentials:'same-origin'}).then(r=>r.json()),
+      changeByKey:(key,qty)=>fetch('/cart/change.js',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:key,quantity:qty})
+      }).then(r=>r.json()),
+      addVariant:(id,props)=>safeAddVariant(Number(id), props),
+      updateBulk:(map)=>fetch('/cart/update.js',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({updates:map})
+      }).then(r=>r.json())
+    };
+
+    function open(){
+      if($root.hidden) $root.hidden=false;
+      requestAnimationFrame(()=>{
+        $root.setAttribute('aria-hidden','false');
+        try{els.panel.focus({preventScroll:true});}catch(_){}
+      });
+    }
+    function close(){
+      $root.setAttribute('aria-hidden','true');
+      const done=()=>{
+        $root.hidden=true;
+        els.panel.removeEventListener('transitionend',done);
+      };
+      els.panel.addEventListener('transitionend',done,{once:true});
+      setTimeout(done,460);
+    }
+
+    async function refresh(){
+      const c = await API.get();
+      render(c);
+    }
+
+    window.VersianiCart={
+      open,
+      close,
+      toggle:()=>($root.hidden||$root.getAttribute('aria-hidden')==='true'?open():close()),
+      refresh
+    };
+
+    document.addEventListener('click',(e)=>{
+      const t = e.target.closest('a,button,[role="button"]');
+      if (!t || $root.contains(t)) return;
+
+      const isVSLauncher = t.matches('[data-vs-cart-open]');
+      const isCartIcon = t.matches(
+        '#vs-cart-icon, #cart-icon-bubble, .header__icon--cart, [data-cart-toggle], .js-drawer-open-cart, [data-action="open-cart"]'
+      );
+
+      let isCartHref = false;
+      if (t.tagName === 'A' || t.closest('a')) {
+        const a = t.tagName === 'A' ? t : t.closest('a');
+        const href = (a.getAttribute('href') || '').replace(location.origin,'');
+        isCartHref = /^\/cart(\/)?([?#]|$)/.test(href);
+      }
+
+      const shouldUseVSDrawer = isVSLauncher || (VS_USE_VS_DRAWER && (isCartIcon || isCartHref));
+      if (!shouldUseVSDrawer) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      open();
+      refresh();
+    }, true);
+
+    window.__VS_CART = window.__VS_CART || {};
+    window.__VS_CART.resyncFromCart = function(detail){
+      try{ refresh(); }catch(e){ console.warn('[vs-cart] resync error', e); }
+    };
+    window.__VS_CART.refresh = refresh;
+    window.VS_CART = window.VS_CART || window.__VS_CART;
+    window.vsCart  = window.vsCart  || window.__VS_CART;
+
+    function handleVSRefresh(evt){
+      try{
+        const detail = (evt && evt.detail) || {};
+        if (window.__VS_CART && typeof window.__VS_CART.resyncFromCart === 'function'){
+          window.__VS_CART.resyncFromCart(detail);
+        }else{
+          refresh();
+        }
+      }catch(e){
+        console.warn('[vs-cart] vs:cart-refresh error', e);
+      }
+    }
+    window.addEventListener('vs:cart-refresh', handleVSRefresh);
+    document.addEventListener('vs:cart-refresh', handleVSRefresh);
+
+    $root.addEventListener('click',(e)=>{
+      if(e.target.closest('[data-vs-close]')){
+        e.preventDefault();
+        close();
+      }
+    });
+
+    ['cart:open','ajaxProduct:added','cart:updated'].forEach(ev=>{
+      document.addEventListener(ev,()=>{
+        open();
+        refresh();
+      },true);
+    });
+
+    /* ===== Gifts + Frete ===== */
+    let SCALE_MAX_R = 1249;
+    const GIFTS = [];
+    const SHIP_MARKS = [];
+
+        let giftModalIndex = 0;
+    let giftModalCount = 0;
+
+    function buildGiftModalSlider(images){
+      const { track, dots } = els.giftModal;
+      if (!track || !dots) return;
+
+      track.innerHTML = '';
+      dots.innerHTML = '';
+
+      const arr = (images && images.length) ? images : [''];
+      giftModalCount = arr.length;
+
+      arr.forEach((src, idx) => {
+        const slide = document.createElement('div');
+        slide.className = 'vs-giftmodal__slide';
+        slide.innerHTML = src
+          ? `<img src="${src}${src.includes('?') ? '&' : '?'}width=1200" alt="">`
+          : '';
+        track.appendChild(slide);
+
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'vs-giftmodal__dot' + (idx === 0 ? ' is-active' : '');
+        dot.addEventListener('click', () => {
+          giftModalIndex = idx;
+          updateGiftModalSlider();
+        });
+        dots.appendChild(dot);
+      });
+
+      giftModalIndex = 0;
+      updateGiftModalSlider();
+    }
+
+    function updateGiftModalSlider(){
+      const { track, dots } = els.giftModal;
+      if (!track) return;
+      track.style.transform = `translateX(${giftModalIndex * -100}%)`;
+      if (!dots) return;
+      Array.from(dots.children).forEach((d, i) => {
+        d.classList.toggle('is-active', i === giftModalIndex);
+      });
+    }
+
+    function onGiftModalKeydown(e){
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeGiftModal();
+      }
+    }
+
+    function openGiftModal(gift){
+      const { root, panel, title, desc } = els.giftModal;
+      if (!root) return;
+
+      const images = (gift.images && gift.images.length)
+        ? gift.images
+        : (gift.img ? [gift.img] : []);
+
+      buildGiftModalSlider(images);
+
+      if (title) {
+        title.textContent = gift.title || 'Brinde';
+      }
+
+      if (desc) {
+        const raw = (gift.desc || '').toString().trim();
+        if (raw) {
+          desc.innerHTML = raw;
+          desc.parentElement.style.display = '';
+        } else {
+          desc.innerHTML = '';
+          desc.parentElement.style.display = 'none';
+        }
+      }
+
+      root.hidden = false;
+      root.setAttribute('aria-hidden', 'false');
+      if (panel && panel.focus) {
+        try { panel.focus({ preventScroll: true }); } catch(_){}
+      }
+
+      document.addEventListener('keydown', onGiftModalKeydown);
+    }
+
+    function closeGiftModal(){
+      const { root } = els.giftModal;
+      if (!root) return;
+      root.setAttribute('aria-hidden', 'true');
+      root.hidden = true;
+      document.removeEventListener('keydown', onGiftModalKeydown);
+    }
+
+    // Liga botões / overlay do modal
+    if (els.giftModal.root) {
+      if (els.giftModal.overlay) {
+        els.giftModal.overlay.addEventListener('click', closeGiftModal);
+      }
+      els.giftModal.root
+        .querySelectorAll('[data-giftmodal-close]')
+        .forEach(btn => btn.addEventListener('click', closeGiftModal));
+
+      if (els.giftModal.btnPrev) {
+        els.giftModal.btnPrev.addEventListener('click', () => {
+          if (!giftModalCount) return;
+          giftModalIndex = (giftModalIndex - 1 + giftModalCount) % giftModalCount;
+          updateGiftModalSlider();
+        });
+      }
+
+      if (els.giftModal.btnNext) {
+        els.giftModal.btnNext.addEventListener('click', () => {
+          if (!giftModalCount) return;
+          giftModalIndex = (giftModalIndex + 1) % giftModalCount;
+          updateGiftModalSlider();
+        });
+      }
+    }
+
+
+    async function resolveGift(handlesCsv){
+    const handles = (handlesCsv||'').split(',').map(h=>h.trim()).filter(Boolean);
+    for(const h of handles){
+      try{
+        const res = await fetch(`/products/${encodeURIComponent(h)}.js`);
+        if(!res.ok) continue;
+        const js = await res.json();
+
+        const images = (js.images || []).map(im => im?.src || im);
+        const desc   = (js.body_html || js.description || '').toString();
+
+        const v  = (js.variants||[]).find(v=>v.available);
+        if(v){
+          return {
+            handle: js.handle,
+            product_id: js.id,
+            variant_id: v.id,
+            title: js.title,
+            img: (images[0] || ''),
+            images,
+            desc,
+            available: true
+          };
+        }else{
+          return {
+            handle: js.handle,
+            product_id: js.id,
+            title: js.title,
+            img: (images[0] || ''),
+            images,
+            desc,
+            available: false
+          };
+        }
+      }catch(_){}
+    }
+    return { available:false };
+  }
+
+
+    async function setupThumbs(){
+      const host = els.thumbsRoot;
+      if (!host) return;
+
+      // zera estado
+      els.pins.innerHTML = '';
+      GIFTS.length = 0;
+      SHIP_MARKS.length = 0;
+
+      const mode = (host.dataset.oosMode || 'dim').toLowerCase();
+
+      // GIFT THUMBS
+      const thumbNodes = Array.from(host.querySelectorAll('.vs-gthumb'));
+      const resolved = [];
+      for (const el of thumbNodes) {
+        const thR      = parseInt(el.dataset.thBrl, 10) || 0;
+        const title    = (el.dataset.title || 'Brinde').trim();
+        const file     = el.dataset.file || '';
+        const allowBuy = (el.dataset.allowBuy === 'true');
+        const accum    = (el.dataset.accum || 'true') === 'true';
+        const info     = await resolveGift(el.dataset.handles || '');
+
+        resolved.push({
+          thR,
+          el,
+          title,
+          file,
+          allowBuy,
+          accum,
+          ...info
+        });
+      }
+
+      const progEl = host.closest('.vs-prog');
+
+      // FRETE (marcadores)
+      const shipMarksRaw = Array.from(
+        host.querySelectorAll('.vs-prog__lane--ship .vs-gmark[data-th-brl]')
+      );
+      const shipMarks = shipMarksRaw
+        .map(el => ({
+          el,
+          thR: parseInt(el.dataset.thBrl, 10) || 0,
+          label: el.dataset.label || ''
+        }))
+        .filter(m => m.thR > 0);
+      SHIP_MARKS.push(...shipMarks);
+
+      // Gifts para lógica / layout
+      const availGifts   = resolved.filter(g => g.available && g.variant_id);
+      const layoutGifts  = resolved;
+
+      // referências para escala (todos thresholds que existem: gifts + fretes)
+      const refs = [];
+      if (layoutGifts.length) refs.push(...layoutGifts.map(g => g.thR));
+      if (SHIP_MARKS.length)  refs.push(...SHIP_MARKS.map(m => m.thR));
+
+      const shouldHide = refs.length === 0;
+      progEl.classList.toggle('is-hidden', shouldHide);
+
+      if (shouldHide) {
+        els.fill.style.width = '0%';
+        els.next.textContent = '';
+        SCALE_MAX_R = 0;
+        GIFTS.splice(0, GIFTS.length);
+        SHIP_MARKS.splice(0, SHIP_MARKS.length);
+        return;
+      }
+
+      SCALE_MAX_R = Math.max(...refs);
+
+      const clampPct = (x) => Math.max(5, Math.min(95, x));
+
+      // ----- PINS NUMÉRICOS (gifts + fretes) -----
+      const allThresholds = Array.from(
+        new Set(refs.filter(r => r > 0))
+      ).sort((a, b) => a - b);
+
+      const pinByTh = new Map();
+      let stepIndex = 0;
+
+      allThresholds.forEach(thR => {
+        const basePct   = clampPct((thR / SCALE_MAX_R) * 100);
+        const stepLabel = ++stepIndex;
+
+        const pin = document.createElement('li');
+        pin.style.left    = basePct + '%';
+        pin.textContent   = stepLabel;
+        pin.dataset.step  = String(stepLabel);
+        els.pins.appendChild(pin);
+
+        pinByTh.set(thR, pin);
+      });
+
+      // anexa o pin a cada gift / frete
+      layoutGifts.forEach(g => { g.pin = pinByTh.get(g.thR) || null; });
+      SHIP_MARKS.forEach(m => { m.pin = pinByTh.get(m.thR) || null; });
+
+      // ----- Layout das thumbs de BRINDES -----
+      const hostW = Math.max(host.clientWidth || host.offsetWidth || 360, 240);
+      let thumbSize = 36;
+      try {
+        const cs = getComputedStyle($root);
+        const v  = parseFloat(cs.getPropertyValue('--thumb-size'));
+        if (!isNaN(v)) thumbSize = v;
+      } catch (_) {}
+
+      const thumbGapPx    = 2;
+      const approxThumbPx = thumbSize + thumbGapPx + 6;
+      const stepPct       = Math.max(3, Math.min(12, (approxThumbPx / hostW) * 100));
+      const fan = (n) => n === 1
+        ? [0]
+        : Array.from({ length:n }, (_,i) => -stepPct*(n-1)/2 + i*stepPct);
+
+      const taken = new Set();
+
+      const thGiftEntries = Array.from(
+        new Map(layoutGifts.map(g => [g.thR, []])).entries()
+      );
+      thGiftEntries.forEach(([thR, arr]) => {
+        layoutGifts.forEach(g => { if (g.thR === thR) arr.push(g); });
+      });
+
+      for (const [thR, group] of thGiftEntries) {
+        const basePct = clampPct((thR / SCALE_MAX_R) * 100);
+        const offsets = fan(group.length);
+        let i = 0;
+
+        for (const g of group) {
+          const src      = g.img || g.file || '';
+          const imgHTML  = src
+            ? `<img src="${src}" alt="">`
+            : '<span>🎁</span>'; // fallback quando não há imagem
+          const labelText = esc(g.title || fmtReais(thR));
+          g.el.innerHTML =
+          `<div class="vs-gthumb__img">${src ? `<img src="${src}" alt="${labelText}">` : ''}</div>
+            <small class="vs-gthumb__label">${labelText}</small>`;
+
+          const isOOS = !(g.available && g.variant_id);
+
+          // modo "hide": some com OOS; modo "dim": deixa cinza mas mantém na barra
+          if (mode === 'hide' && isOOS) {
+            g.el.style.display = 'none';
+            continue;
+          }
+
+          g.el.style.display = '';
+          g.el.classList.toggle('is-oos', isOOS);
+
+          let pos  = clampPct(basePct + offsets[i++]);
+          let key  = Math.round(pos * 10) / 10;
+          let tries = 0;
+          const nudge = Math.max(0.6, (thumbGapPx / hostW) * 100);
+
+          while (taken.has(key) && tries < 8) {
+            pos  = clampPct(pos + (offsets[i-1] >= 0 ? nudge : -nudge));
+            key  = Math.round(pos * 10) / 10;
+            tries++;
+          }
+          taken.add(key);
+
+          g.el.style.left = pos + '%';
+          g.el.classList.toggle('align-right', pos > 95);
+        }
+      }
+
+      // guarda gifts resolvidos para o resto da lógica (auto-add etc.)
+      GIFTS.splice(0, GIFTS.length, ...resolved);
+      GIFTS.forEach((g, i) => {
+        if (g.el) g.el.dataset.giftIndex = String(i);
+      });
+      GIFTS.forEach((g) => {
+        if (!g.el || !g.available) return;
+        if (g.el.dataset.giftClickBound === '1') return;
+        g.el.dataset.giftClickBound = '1';
+        g.el.addEventListener('click', () => {
+          openGiftModal(g);
+        });
+      });
+    }
+
+
+    function giftSets(){
+      const vids = new Set();
+      const handles = new Set();
+      const byVid = new Map();
+      const byHandle = new Map();
+
+      GIFTS.forEach(g => {
+        if (g.variant_id) {
+          const vid = String(g.variant_id);
+          vids.add(vid);
+          if (!byVid.has(vid)) byVid.set(vid, g);
+        }
+        if (g.handle) {
+          const h = String(g.handle);
+          handles.add(h);
+          if (!byHandle.has(h)) byHandle.set(h, g);
+        }
+      });
+
+      return { vids, handles, byVid, byHandle };
+    }
+
+
+      function isGiftItem(it){
+      if (!it) return false;
+
+      const { byVid } = giftSets();
+      const vid = String(it.variant_id || '');
+      const cfg = byVid.get(vid);
+
+      const marked = !!(it.properties && (it.properties._vs_gift === '1' || it.properties._vs_gift === 1));
+      if (marked) return true; // sempre trata explicitamente marcado como brinde
+
+      if (!cfg) return false;
+
+      const zero   = Number(it.final_line_price || 0) === 0;
+      const full   = Number(it.line_price || 0);
+      const allocs = it.line_level_discount_allocations || [];
+      const disc   = allocs.reduce((a, b) => a + Number(b?.amount || 0), 0);
+      const fullDiscount = full > 0 && Math.abs(disc - full) <= 1;
+
+      if (!cfg.allowBuy) {
+        // Produto que NÃO pode ser comprado: qualquer linha "zerada" é tratada como brinde
+        return zero || fullDiscount;
+      } else {
+        // Produto que PODE ser comprado:
+        // só trata como brinde se estiver explicitamente marcado (_vs_gift) ou ficar totalmente grátis com esse flag
+        return marked;
+      }
+    }
+    function subtotalPaidR(cart){
+        const items = cart.items || [];
+        let cents = 0;
+
+        items.forEach(it => {
+            const price = Number(it.final_line_price ?? it.line_price ?? 0) || 0;
+
+            // Linha marcada explicitamente como brinde
+            const isGiftFlag = !!(
+            it?.properties &&
+            (it.properties._vs_gift === '1' || it.properties._vs_gift === 1)
+            );
+
+            // Se é brinde (flag) ou está 100% grátis, NÃO entra no progresso
+            if (isGiftFlag || price === 0) return;
+
+            // Todo o resto conta, inclusive produtos de brinde comprados normalmente
+            cents += price;
+        });
+
+        return Math.floor(cents / 100);
+    }
+
+    function totalsPaidCents(cart){
+  const items = cart.items || [];
+  let orig = 0;
+  let fin  = 0;
+
+  // breakdown
+  let savePrice   = 0; // compare_at_price > price
+  let saveGifts   = 0; // valor dos brindes
+  // cupom será calculado depois como (orig - fin - savePrice)
+
+  items.forEach(it => {
+    const qty = Number(it.quantity) || 0;
+    const gift = isGiftItem(it); // já temos esse helper declarado acima
+
+    const unitPrice      = Number(it.price || 0);
+    const unitCompareAt  = Number(it.compare_at_price || 0);
+
+    const lineBase       = unitPrice * qty;
+    const lineCompareAt  = unitCompareAt > unitPrice ? unitCompareAt * qty : 0;
+
+    const lineOrig = Number(
+      it.original_line_price ??
+      (it.price != null ? it.price * qty : lineBase)
+    ) || 0;
+
+    const lineFinal = Number(
+      it.final_line_price ??
+      it.line_price ??
+      lineBase
+    ) || 0;
+
+    // BRINDES: não entram em orig/fin, só contam como economia de brinde
+    if (gift) {
+      const giftBase = lineCompareAt || lineOrig || lineBase;
+      saveGifts += giftBase;
+      return;
+    }
+
+    // Itens normais: entram em orig/fin
+    orig += lineOrig;
+    fin  += lineFinal;
+
+    // Desconto de "preço cheio" (compare_at_price > price)
+    if (lineCompareAt > 0) {
+      // considera a diferença entre compare_at e o preço base
+      const refBase = lineBase || lineOrig;
+      const diff    = Math.max(0, lineCompareAt - refBase);
+      savePrice += diff;
+    }
+  });
+
+  // Desconto total "real" (cupons, promoções etc.) em cima do preço base
+  const rawDiscount = Math.max(0, orig - fin);
+
+  // Cupons = tudo que não é só "compare_at vs price"
+  const saveCoupons = Math.max(0, rawDiscount - savePrice);
+
+  return {
+    orig,
+    fin,
+    savePrice,   // Desconto no preço (compare_at → price)
+    saveCoupons, // Cupons / descontos adicionais
+    saveGifts    // Brindes grátis
+  };
+}
+
+
+
+    const ADD_WINDOW_MS = 1000;
+    const ADD_INFLIGHT = new Map();
+    async function safeAddVariant(variantId, props){
+      if(!variantId) return null;
+      const now  = Date.now();
+      const last = ADD_INFLIGHT.get(variantId) || 0;
+      if (now - last < ADD_WINDOW_MS) return null;
+      ADD_INFLIGHT.set(variantId, now);
+      try{
+        const res = await fetch('/cart/add.js',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ id:Number(variantId), quantity:1, properties: props||{} })
+        });
+        return res.ok ? res.json() : null;
+      } finally {
+        setTimeout(()=>ADD_INFLIGHT.delete(variantId), ADD_WINDOW_MS);
+      }
+    }
+
+    const sleep = (ms)=> new Promise(r=>setTimeout(r, ms));
+    async function waitEnforce(){ while(ENFORCE_LOCK) await sleep(30); }
+
+    let ENFORCE_LOCK=false, ENFORCE_RERUN=false;
+        async function enforceGifts(cart){
+      if (ENFORCE_LOCK) { ENFORCE_RERUN = true; return cart; }
+      ENFORCE_LOCK = true; ENFORCE_RERUN = false;
+
+      let mutated = false;
+      let cur = cart;
+
+      try {
+        const totalR0 = subtotalPaidR(cur);
+        const { byVid } = giftSets();
+
+        // Quais gifts são elegíveis pelo subtotal atual?
+        const eligibleVids = new Set(
+          GIFTS
+            .filter(g => g.variant_id && g.available && totalR0 >= g.thR)
+            .map(g => String(g.variant_id))
+        );
+
+        // Vamos acumular updates de quantidade e depois rodar 1 updateBulk
+        const updates = {};
+        const haveGiftLine = new Set(); // variant_ids que já têm uma linha marcada como brinde
+
+        const items = cur.items || [];
+
+        // 1ª passada: limpar o que não pode e normalizar quantidades
+        for (const it of items) {
+          const vid = String(it.variant_id || '');
+          const cfg = byVid.get(vid);
+          if (!cfg) continue;
+
+          const eligible   = eligibleVids.has(vid);
+          const giftLine   = isGiftItem(it);
+          const allowBuy   = !!cfg.allowBuy;
+          const qty        = Number(it.quantity) || 0;
+          const key        = it.key;
+
+          if (!allowBuy) {
+            // Variante só de BRINDE (não vendível)
+            if (!eligible) {
+              // Não elegível → remove todas as linhas dessa variante
+              updates[key] = 0;
+              continue;
+            }
+
+            // Elegível: queremos exatamente 1 linha de brinde, nenhuma paga
+            if (!giftLine) {
+              // linha paga: remove (vamos adicionar brinde depois)
+              updates[key] = 0;
+              continue;
+            }
+
+            // linha de brinde: clamp para 1 unidade
+            haveGiftLine.add(vid);
+            if (qty !== 1) updates[key] = 1;
+
+          } else {
+            // Variante vendível (allowBuy = true)
+            if (!eligible) {
+              // Não elegível: remove APENAS linhas de brinde; mantém pagas
+              if (giftLine) {
+                updates[key] = 0;
+              }
+            } else {
+              // Elegível: queremos 1 unidade grátis + outras pagas
+              if (giftLine) {
+                haveGiftLine.add(vid);
+                if (qty !== 1) updates[key] = 1; // brinde sempre 1 unidade
+              }
+              // linhas pagas ficam como estão nesta primeira passada
+            }
+          }
+        }
+
+        if (Object.keys(updates).length) {
+          await API.updateBulk(updates);
+          mutated = true;
+          cur = await API.get();
+        }
+
+        // 2ª passada: garantir que todo gift elegível tenha 1 linha de brinde
+        const itemsNow = cur.items || [];
+
+        for (const cfg of GIFTS) {
+          if (!cfg.variant_id || !cfg.available) continue;
+          const vid      = String(cfg.variant_id);
+          const eligible = eligibleVids.has(vid);
+          const allowBuy = !!cfg.allowBuy;
+
+          if (!eligible) continue;
+
+          if (haveGiftLine.has(vid)) {
+            // Já temos uma linha de brinde dessa variante
+            continue;
+          }
+
+          const paidLine = itemsNow.find(it =>
+            String(it.variant_id || '') === vid && !isGiftItem(it)
+          );
+
+          if (allowBuy && paidLine) {
+            // Converte 1 unidade paga em brinde:
+            const qty = Number(paidLine.quantity) || 0;
+            if (qty > 1) {
+              await API.changeByKey(paidLine.key, qty - 1);
+            } else {
+              await API.changeByKey(paidLine.key, 0);
+            }
+            await API.addVariant(cfg.variant_id, { _vs_gift: '1' });
+            mutated = true;
+
+          } else {
+            // Não tem linha paga OU não é vendível → adiciona brinde direto
+            await API.addVariant(cfg.variant_id, { _vs_gift: '1' });
+            mutated = true;
+          }
+        }
+
+        if (mutated) {
+          cur = await API.get();
+        }
+
+      } catch (e) {
+        console.error('enforceGifts error', e);
+      } finally {
+        ENFORCE_LOCK = false;
+        if (ENFORCE_RERUN) {
+          ENFORCE_RERUN = false;
+          const c = await API.get();
+          return enforceGifts(c);
+        }
+      }
+
+      return cur;
+    }
+
+
+        // Ajusta o tamanho do texto da barra para caber em 1 linha
+    function fitNextText(){
+      const el = els.next;
+      if (!el) return;
+
+      // volta pro tamanho padrão
+      el.style.fontSize = '.82rem';
+
+      // se ainda estiver maior que a largura, reduz um pouco
+      if (el.scrollWidth > el.clientWidth){
+        el.style.fontSize = '.76rem';
+      }
+      // se mesmo assim ainda sobrar, reduz mais um tiquinho
+      if (el.scrollWidth > el.clientWidth){
+        el.style.fontSize = '.72rem';
+      }
+    }
+
+    function renderBar(totalR){
+      if (!els.thumbsRoot) return;
+      const progEl = els.thumbsRoot.closest('.vs-prog');
+      if (!progEl) return;
+
+      const avail  = GIFTS
+        .filter(g => g.available && g.variant_id)
+        .sort((a,b)=>a.thR - b.thR);
+
+      const hasShip = SHIP_MARKS.length > 0;
+      const shouldHide = ((!avail.length && !hasShip) || !SCALE_MAX_R);
+
+      progEl.classList.toggle('is-hidden', shouldHide);
+      if (shouldHide){
+        els.fill.style.width = '0%';
+        els.next.textContent = '';
+        return;
+      }
+
+      const pct = Math.max(0, Math.min(100, Math.round((totalR / SCALE_MAX_R) * 100)));
+      els.fill.style.width = pct + '%';
+
+      const clampPct = (x) => Math.max(5, Math.min(95, x));
+
+      avail.forEach(g => {
+        const hit = totalR >= g.thR;
+        if (g.el)  g.el.classList.toggle('is-earned', hit);
+        if (g.pin) g.pin.classList.toggle('is-hit',   hit);
+        if (g.el)  g.el.classList.remove('is-current');
+        if (g.pin) g.pin.classList.remove('is-current');
+      });
+      SHIP_MARKS.forEach(m => {
+        const pos = clampPct((m.thR / SCALE_MAX_R) * 100);
+        m.el.style.left = pos + '%';
+        m.el.classList.toggle('align-right', pos > 95);
+        const hit = totalR >= m.thR;
+        m.el.classList.toggle('is-earned', hit);
+        m.el.classList.remove('is-current');
+        if (m.pin) m.pin.classList.remove('is-current');
+      });
+
+      let currentShip = null;
+      if (hasShip){
+        const reached = SHIP_MARKS
+          .filter(m => totalR >= m.thR)
+          .sort((a,b)=>a.thR - b.thR);
+        if (reached.length){
+          currentShip = reached[reached.length - 1];
+          currentShip.el.classList.add('is-current');
+          if (currentShip.pin) currentShip.pin.classList.add('is-current');
+        }
+      }
+
+      let currentGift = null;
+      if (avail.length){
+        const reachedG = avail.filter(g => totalR >= g.thR);
+        if (reachedG.length){
+          currentGift = reachedG[reachedG.length - 1];
+          if (currentGift.el)  currentGift.el.classList.add('is-current');
+          if (currentGift.pin) currentGift.pin.classList.add('is-current');
+        }
+      }
+
+      const nextShip = SHIP_MARKS
+        .filter(m => totalR < m.thR)
+        .sort((a,b)=>a.thR - b.thR)[0];
+
+      const nextGift = avail.find(g => totalR < g.thR);
+
+      const candidates = [];
+      if (nextShip) candidates.push({ type:'ship', thR: nextShip.thR, node: nextShip });
+      if (nextGift) candidates.push({ type:'gift', thR: nextGift.thR, node: nextGift });
+
+      if (!candidates.length){
+        if (hasShip || avail.length){
+          els.next.textContent = '🎉 Você já garantiu todos os benefícios disponíveis!';
+          fitNextText();
+        } else {
+          els.next.textContent = '';
+        }
+        return;
+      }
+
+      const next = candidates.reduce((a,b)=> a.thR <= b.thR ? a : b);
+      const falta = Math.max(0, next.thR - totalR);
+
+      if (next.type === 'ship'){
+        const label = (next.node.label || 'frete').trim();
+        els.next.innerHTML = `🚚 Adicione <strong>${fmtReais(falta)}</strong> e desbloqueie <strong>${esc(label)}</strong>`;
+      } else {
+        els.next.innerHTML = `🎁 Adicione <strong>${fmtReais(falta)}</strong> e ganhe <strong>${esc(next.node.title)}</strong>`;
+      }
+      fitNextText();
+    }
+
+        let LAST_RECO_KEY='';
+
+    async function render(cart){
+      cart = await enforceGifts(cart);
+      const count = cart.item_count || 0;
+      const {
+        orig,
+        fin,
+        savePrice,
+        saveCoupons,
+        saveGifts
+      } = totalsPaidCents(cart);
+      els.badge.textContent = count;
+
+      if(!count){
+        els.items.innerHTML='';
+        els.empty.hidden=false;
+        els.recosWrap.style.display='none';
+        els.totals.hidden=true;
+        els.actions.style.display='none';
+        els.homeActions.hidden=false;
+        renderBar(0);
+        mountEmptySkeletons();
+        loadSuggestions();
+        return;
+      }else{
+        els.empty.hidden=true;
+        els.recosWrap.style.display='';
+        els.totals.hidden=false;
+        els.actions.style.display='';
+        els.homeActions.hidden=true;
+      }
+
+      const totalR = subtotalPaidR(cart);
+
+      let currentShip = null;
+      if (SHIP_MARKS.length){
+        const reached = SHIP_MARKS
+          .filter(m => totalR >= m.thR)
+          .sort((a,b)=>a.thR - b.thR);
+        if (reached.length){
+          currentShip = reached[reached.length - 1];
+        }
+      }
+      
+      const shipSave = currentShip ? SHIPPING_SAVE_CENTS : 0;
+
+      const totalSave =
+        Math.max(0, savePrice) +
+        Math.max(0, saveCoupons) +
+        Math.max(0, saveGifts) +
+        Math.max(0, shipSave);
+
+      // Linha 1: Subtotal + frete bem compactos
+      const parts = [
+        `Subtotal (${count})`,
+        fmtCents(orig)
+      ];
+
+      if (currentShip){
+        const label = (currentShip.label || 'Frete grátis').trim();
+        parts.push(`<span class="vs-freight is-free">${esc(label)}</span>`);
+      }
+
+      els.subline.innerHTML = parts.join(' · ');
+
+      // Linha 2: Economia em uma frase só
+      els.econ.hidden = !(totalSave > 0);
+
+      if (!els.econ.hidden) {
+        els.econ.textContent = `Economia: ${fmtCents(totalSave)}`;
+      }
+
+      // Linha 3: Benefícios super curta
+      if (els.benefits){
+        const giftsInCart = (cart.items || []).filter(isGiftItem);
+        const benefitParts = [];
+
+        if (currentShip){
+          benefitParts.push((currentShip.label || 'frete grátis').trim());
+        }
+        if (giftsInCart.length === 1){
+          benefitParts.push('1 brinde');
+        } else if (giftsInCart.length > 1){
+          benefitParts.push(`${giftsInCart.length} brindes`);
+        }
+
+        els.benefits.textContent = benefitParts.length
+          ? `Benefícios: ${benefitParts.join(' + ')}`
+          : '';
+      }
+
+      els.total.textContent = fmtCents(fin);
+
+
+      if (els.benefits){
+        const giftsInCart = (cart.items || []).filter(isGiftItem);
+        const benefitParts = [];
+
+        if (currentShip){
+          const label = (currentShip.label || 'frete').trim();
+          benefitParts.push(label);
+        }
+        if (giftsInCart.length === 1){
+          benefitParts.push('1 brinde');
+        } else if (giftsInCart.length > 1){
+          benefitParts.push(`${giftsInCart.length} brindes`);
+        }
+
+        els.benefits.textContent = benefitParts.length
+          ? `Você ganha: ${benefitParts.join(' + ')}`
+          : '';
+      }
+
+      renderBar(totalR);
+
+      const sorted = (cart.items||[]).slice().sort((a,b)=>{
+        const ga = isGiftItem(a) ? 1 : 0;
+        const gb = isGiftItem(b) ? 1 : 0;
+        if (ga !== gb) return gb - ga;
+        return 0;
+      });
+
+      function normalizeGiftTitle(s){
+        if(!s) return '';
+        return s.replace(/^\s*brinde\s*[:\-•–]\s*/i,'')
+                .replace(/^\s*brinde\s+/i,'')
+                .trim();
+      }
+
+      els.items.innerHTML = sorted.map((it)=>{
+        const gift = isGiftItem(it);
+
+        const img = it.image
+          ? `<img src="${it.image + (it.image.includes('?')?'&':'?') + 'width=540'}" alt="${esc(it.product_title)}" loading="lazy">`
+          : '';
+
+        const qtyBadge  = gift ? '' : `<span class="vs-img-badge">${Math.max(1, Number(it.quantity)||1)}</span>`;
+
+        const full = it.original_line_price ?? (it.price*it.quantity);
+        const now  = gift ? 0 : (it.final_line_price ?? it.line_price);
+
+        const allocs     = (gift?[]:(it.line_level_discount_allocations||[]));
+        const allocSum   = allocs.reduce((a,b)=>a+(Number(b.amount)||0),0);
+        const allocTitle = allocs.map(a=> (a.discount_application?.title || a.title || 'Desconto')).join(' / ');
+        const couponText = (allocs.length && allocSum>0)
+          ? `${esc(allocTitle)} (${allocSum>0?'-'+fmtCents(allocSum):''})`
+          : '';
+
+        const priceLine = gift
+          ? ''
+          : (full && now && full > now)
+              ? `<div class="vs-item-price"><s class="vs-price-old">${fmtCents(full)}</s><div class="vs-price-now">${fmtCents(now)}</div></div>`
+              : `<div class="vs-item-price"><div class="vs-price-now">${fmtCents(now || full || 0)}</div></div>`;
+
+        const coupon = couponText ? `
+          <div class="vs-coupon" aria-label="Desconto aplicado">
+            <div class="vs-coupon__tape"><span>${couponText}</span><span>${couponText}</span></div>
+          </div>` : '';
+
+        const titleText = gift ? normalizeGiftTitle(it.product_title) : it.product_title;
+        const titleHTML = gift ? `<span class="vs-gift-chip">Brinde</span>${esc(titleText)}` : esc(titleText);
+
+        return `
+          <li class="vs-item ${gift?'is-gift':''}">
+            <div class="vs-item-img">${img}${qtyBadge}</div>
+            <div class="vs-item-meta">
+              <h5 class="vs-item-title">${titleHTML}</h5>
+              ${gift ? '' : (it.variant_title
+                  ? `<div class="vs-item-variant">${esc(it.variant_title)}</div>`
+                  : '<div class="vs-item-variant" aria-hidden="true"></div>')}
+              ${priceLine}
+              ${gift ? '' : coupon}
+            </div>
+            <div class="vs-item-qty" data-key="${it.key}">
+              ${gift?'' : `
+                <button type="button" data-act="dec" aria-label="Diminuir"></button>
+                <input value="${it.quantity}" aria-label="Quantidade" readonly>
+                <button type="button" data-act="inc" aria-label="Aumentar"></button>
+              `}
+            </div>
+          </li>`;
+      }).join('');
+
+      const key=(cart.items||[]).map(i=>i.product_id+'x'+i.quantity).sort().join('|');
+      if(key!==LAST_RECO_KEY){
+        LAST_RECO_KEY=key;
+        loadRecommendations(cart.items||[]);
+      }
+    }
+
+
+    $root.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.vs-item-qty [data-act]');
+      if (!btn) return;
+
+      const box = btn.closest('.vs-item-qty');
+      if (!box || !els.items.contains(box) || box.__busy) return;
+
+      const snapshotKey = box.dataset.key;
+      box.__busy = true;
+      box.dataset.state = "";
+      box.setAttribute('aria-busy','true');
+
+      try {
+        await waitEnforce();
+
+        const before = await API.get();
+        const line = (before.items || []).find(i => i.key === snapshotKey);
+        if (!line) { box.__busy = false; box.removeAttribute('aria-busy'); return; }
+
+        if (isGiftItem(line)) {
+          box.__busy = false; box.removeAttribute('aria-busy'); return;
+        }
+
+        const delta  = btn.dataset.act === 'inc' ? +1 : -1;
+        const target = Math.max(0, (Number(line.quantity) || 1) + delta);
+        const input  = box.querySelector('input');
+        if (input) input.value = target;
+
+        await API.changeByKey(line.key, target);
+
+        const after = await API.get();
+        await render(after);
+
+        box.dataset.state = "ok";
+        setTimeout(() => { box.dataset.state = ""; }, 900);
+
+      } catch (err) {
+        console.error('qty handler error', err);
+        box.dataset.state = "err";
+        setTimeout(() => { box.dataset.state = ""; }, 600);
+        await refresh();
+      } finally {
+        box.__busy = false;
+        box.removeAttribute('aria-busy');
+      }
+    });
+
+    /* Recos */
+    const toCentsSafe=(p)=>toCents(p?.variants?.[0]?.price ?? p?.price ?? 0);
+    function renderRecoList(list,container){
+      const sliced=list.slice(0,15);
+      container.innerHTML='';
+      sliced.forEach(p=>{
+        const cents=toCentsSafe(p);
+        const images=(p.images||[]).map(x=>x?.src||x);
+        const img0=images[0]||p.image||'';
+        const el=document.createElement('article');
+        el.className='vs-reco';
+        el.dataset.handle=p.handle;
+        el.innerHTML=`
+          <div class="vs-reco__img" data-open-sheet-img>
+            ${img0?`<img src="${img0}${img0.includes('?')?'&':'?'}width=540" alt="${esc(p.title||'Produto')}">`:`<div class="vs-reco__ph"></div>`}
+          </div>
+          <div class="vs-reco__info">
+            <div class="vs-reco__title" title="${esc(p.title||'Produto')}">${esc(p.title||'Produto')}</div>
+            <div class="vs-reco__pricepix"><span>${fmtCents(Math.round(cents*0.95))}</span> <small class="vs-npix">no pix</small></div>
+            <div class="vs-reco__micro">ou ${fmtCents(Math.ceil(cents/6))} em 6× sem juros</div>
+            <div class="vs-reco__cta"><button class="button button--secondary" type="button" data-open-sheet>Selecionar</button></div>
+          </div>`;
+        container.appendChild(el);
+      });
+    }
+    async function fetchRecsFor(pid){
+      const intents=['complementary','related']; let merged=[];
+      for(const intent of intents){
+        try{
+          const j=await fetch(`/recommendations/products.json?product_id=${encodeURIComponent(pid)}&intent=${intent}&limit=12`).then(r=>r.ok?r.json():null);
+          if(j?.products?.length) merged=merged.concat(j.products);
+        }catch(_){}
+      }
+      return merged;
+    }
+    async function loadRecommendations(items){
+      const inCart=new Set(items.map(i=>i.handle).filter(Boolean));
+      const pids=Array.from(new Set(items.map(i=>i.product_id).filter(Boolean)));
+      let merged=[];
+      for(const pid of pids){
+        merged=merged.concat(await fetchRecsFor(pid));
+      }
+      if(!merged.length){
+        const handles=JSON.parse(document.querySelector('.vs-recos-handles')?.dataset.handles||'[]');
+        const fetched=await Promise.all(handles.map(h=>fetch(`/products/${encodeURIComponent(h)}.js`).then(r=>r.ok?r.json():null).catch(()=>null)));
+        merged=fetched.filter(Boolean).map(p=>({
+          handle:p.handle,
+          title:p.title,
+          images:p.images||[],
+          variants:p.variants||[],
+          price:toCents(p?.variants?.[0]?.price)
+        }));
+      }
+      const byHandle=new Map();
+      merged.forEach(p=>{
+        const h=p.handle||'';
+        if(!h || inCart.has(h)) return;
+        if(!byHandle.has(h)) byHandle.set(h,p);
+      });
+      renderRecoList(Array.from(byHandle.values()), els.recosTrack);
+    }
+
+    /* Empty state */
+    function mountEmptySkeletons(){
+      ['vs-sugg-a-track','vs-sugg-b-track'].forEach(id=>{
+        const track=document.getElementById(id); if(!track) return;
+        track.innerHTML='';
+        for(let i=0;i<6;i++){
+          const sk=document.createElement('article'); sk.className='vs-reco skeleton';
+          sk.innerHTML=`<div class="vs-reco__img" style="background:#eee"></div>
+                        <div class="vs-reco__info">
+                          <div style="height:14px;background:#eee;border-radius:6px"></div>
+                          <div style="height:12px;background:#eee;border-radius:6px;margin-top:6px;width:60%"></div>
+                          <div style="height:30px;background:#eee;border-radius:8px;margin-top:8px"></div>
+                        </div>`;
+          track.appendChild(sk);
+        }
+      });
+    }
+    async function fetchCollectionByHandle(handle){
+      try{
+        const res=await fetch(`/collections/${encodeURIComponent(handle)}/products.json?sort_by=best-selling&limit=30`);
+        if(!res.ok) return null;
+        const j=await res.json();
+        return (j.products||[]).slice(0,15).map(p=>{
+          const img=p.images && p.images[0] && (p.images[0].src||p.images[0]);
+          const cents=toCents(p.variants?.[0]?.price ?? p.price);
+          return {handle:p.handle,title:p.title,image:img,price:cents};
+        });
+      }catch(_){ return null; }
+    }
+    function renderListSimple(list,track){
+      if(!track) return;
+      track.innerHTML='';
+      if(!list || !list.length){
+        track.innerHTML=`<div style="opacity:.7;font-size:.9rem;padding:6px 0;text-align:center">Não há itens.</div>`;
+        return;
+      }
+      const shaped=list.map(p=>({
+        handle:p.handle,
+        title:p.title,
+        images:p.image?[p.image]:[],
+        variants:[{price:p.price}],
+        price:p.price
+      }));
+      renderRecoList(shaped,track);
+    }
+    async function loadSuggestions(){
+      const root=els.empty;
+      const aHandle=root?.dataset?.collAHandle || 'todosconjuntos';
+      const bHandle=root?.dataset?.collBHandle || 'fitness';
+      $('#vs-sugg-a-title').textContent = root?.dataset?.collATitle || 'Biquínis mais vendidos';
+      $('#vs-sugg-b-title').textContent = root?.dataset?.collBTitle || 'Fitness mais vendidos';
+      const [A,B]=await Promise.all([fetchCollectionByHandle(aHandle), fetchCollectionByHandle(bHandle)]);
+      renderListSimple(A,$('#vs-sugg-a-track'));
+      renderListSimple(B,$('#vs-sugg-b-track'));
+    }
+
+    /* Variant sheet */
+    const $sheet=document.getElementById('vs-var-sheet');
+    const $panel=$sheet.querySelector('.vs-sheet__panel');
+    const $overlay=$sheet.querySelector('.vs-sheet__overlay');
+    const $trackS=document.getElementById('vs-sheet-track');
+    const $dots=document.getElementById('vs-sheet-dots');
+    const $prev=document.querySelector('#vs-sheet-slider .vs-slider__prev');
+    const $next=document.querySelector('#vs-sheet-slider .vs-slider__next');
+    const $pixEl=document.getElementById('vs-sheet-pix');
+    const $sixEl=document.getElementById('vs-sheet-six');
+    const $descD=document.getElementById('vs-sheet-desc');
+    const $descC=document.getElementById('vs-sheet-desc-content');
+    const $add=document.getElementById('vs-add');
+
+    let S_IDX=0,S_COUNT=0,CURRENT=null,CHOSEN=[],V=null,SCROLL_Y=0;
+
+    function lockBG(lock){
+      if(lock){
+        SCROLL_Y=window.scrollY||document.documentElement.scrollTop||0;
+        document.body.classList.add('vs-lock');
+        document.body.style.top=`-${SCROLL_Y}px`;
+        els.body.style.overflow='hidden';
+        ['wheel','touchmove'].forEach(ev=>$overlay.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+      }else{
+        document.body.classList.remove('vs-lock');
+        document.body.style.top='';
+        window.scrollTo(0,SCROLL_Y||0);
+        els.body.style.overflow='';
+        ['wheel','touchmove'].forEach(ev=>$overlay.removeEventListener(ev,e=>e.preventDefault()));
+      }
+    }
+    function sheetOpen(){
+      $sheet.hidden=false;
+      $sheet.setAttribute('aria-hidden','false');
+      $panel.style.width=getComputedStyle(els.panel).width;
+      lockBG(true);
+    }
+    function sheetClose(){
+      $sheet.setAttribute('aria-hidden','true');
+      setTimeout(()=>{
+        $sheet.hidden=true;
+        lockBG(false);
+      },460);
+    }
+    $sheet.addEventListener('click',(e)=>{
+      if(e.target.closest('[data-close]')) sheetClose();
+    });
+    document.addEventListener('keydown',(e)=>{
+      if(!$sheet.hidden && e.key==='Escape') sheetClose();
+    });
+
+    function buildSlider(imgs){
+      $trackS.innerHTML='';
+      $dots.innerHTML='';
+      S_COUNT=Math.max(1,(imgs?.length||0));
+      (imgs?.length?imgs:['']).forEach((src,i)=>{
+        const d=document.createElement('div');
+        d.className='vs-slide';
+        d.innerHTML=src?`<img src="${src}${src.includes('?')?'&':'?'}width=1200" alt="">`:'';
+        $trackS.appendChild(d);
+        const dot=document.createElement('div');
+        dot.className='vs-dot'+(i===0?' is-active':'');
+        dot.addEventListener('click',()=>{S_IDX=i;updateSlider();});
+        $dots.appendChild(dot);
+      });
+      S_IDX=0;
+      updateSlider();
+    }
+    function updateSlider(){
+      $trackS.style.transform=`translateX(${-S_IDX*100}%)`;
+      [...$dots.children].forEach((d,i)=>d.classList.toggle('is-active',i===S_IDX));
+    }
+    $prev.addEventListener('click',()=>{
+      if(S_COUNT>1){
+        S_IDX=(S_IDX-1+S_COUNT)%S_COUNT;
+        updateSlider();
+      }
+    });
+    $next.addEventListener('click',()=>{
+      if(S_COUNT>1){
+        S_IDX=(S_IDX+1)%S_COUNT;
+        updateSlider();
+      }
+    });
+    (function enableSwipe(){
+      let startX=0,curX=0,drag=false,lock=false;
+      const W=()=> $trackS.getBoundingClientRect().width;
+      const onDown=(x)=>{drag=true;startX=x;curX=x;lock=false};
+      const onMove=(x)=>{
+        if(!drag) return;
+        const dx=x-startX;
+        if(Math.abs(dx)>6) lock=true;
+        $trackS.style.transition='none';
+        $trackS.style.transform=`translateX(${(-S_IDX*W()+dx)}px)`;
+      };
+      const onUp =()=>{
+        if(!drag) return;
+        drag=false;
+        $trackS.style.transition='transform .25s ease';
+        const dx=curX-startX;
+        if(Math.abs(dx)>40){
+          S_IDX=dx>0?(S_IDX-1+S_COUNT)%S_COUNT:(S_IDX+1)%S_COUNT;
+        }
+        updateSlider();
+      };
+      $trackS.addEventListener('pointerdown',e=>{
+        $trackS.setPointerCapture(e.pointerId);
+        onDown(e.clientX);
+      },{passive:true});
+      $trackS.addEventListener('pointermove',e=>{
+        curX=e.clientX;
+        onMove(curX);
+      },{passive:true});
+      $trackS.addEventListener('pointerup',onUp,{passive:true});
+      $trackS.addEventListener('pointercancel',onUp,{passive:true});
+      $trackS.addEventListener('touchmove',(e)=>{
+        if(lock) e.preventDefault();
+      },{passive:false});
+    })();
+
+    const getOptions=(p)=>{
+      const raw=Array.isArray(p.options)?p.options:[];
+      const fromVar=(pos)=>{
+        const key='option'+(pos+1);
+        const vals=new Set();
+        (p.variants||[]).forEach(v=>{
+          if(v[key]!=null) vals.add(v[key]);
+        });
+        return Array.from(vals);
+      };
+      return raw.map((opt,idx)=>
+        typeof opt==='string'
+          ? {name:opt,values:fromVar(idx)}
+          : {name:opt?.name||('Opção '+(idx+1)),values:Array.isArray(opt?.values)?opt.values:fromVar(idx)}
+      );
+    };
+    const markSelected=(chosen)=>{
+      $('#vs-opts').querySelectorAll('.vs-opt')?.forEach((g,i)=>
+        g.querySelectorAll('.vs-pill')?.forEach(b=>
+          b.toggleAttribute('aria-pressed',b.textContent===chosen[i])
+        )
+      );
+    };
+    function buildOptions(p){
+      const root=$('#vs-opts');
+      root.innerHTML='';
+      const arr=getOptions(p);
+      CHOSEN=Array(arr.length).fill(null);
+      V=null;
+      arr.forEach((opt,idx)=>{
+        const wrap=document.createElement('div');
+        wrap.className='vs-opt';
+        const row=document.createElement('div');
+        row.className='vs-values';
+        wrap.innerHTML=`<div class="vs-opt__legend">${esc(opt.name)}:</div>`;
+        wrap.appendChild(row);
+        (opt.values||[]).forEach(val=>{
+          const b=document.createElement('button');
+          b.type='button';
+          b.className='vs-pill';
+          b.textContent=val;
+          b.addEventListener('click',()=>{
+            [...row.children].forEach(x=>x.removeAttribute('aria-pressed'));
+            b.setAttribute('aria-pressed','true');
+            CHOSEN[idx]=val;
+            syncAvailability(p,CHOSEN,arr.length);
+            selectFromChosen(p);
+          });
+          row.appendChild(b);
+        });
+        root.appendChild(wrap);
+      });
+      const first=(p.variants||[]).find(v=>v.available!==false)||(p.variants||[])[0];
+      if(first){
+        CHOSEN=(first.options||[]).slice();
+        markSelected(CHOSEN);
+        syncAvailability(p,CHOSEN,arr.length);
+      }
+    }
+    function syncAvailability(p,chosen,n){
+      const groups=$('#vs-opts').querySelectorAll('.vs-opt');
+      for(let i=0;i<n;i++){
+        const pills=groups[i]?.querySelectorAll('.vs-pill')||[];
+        pills.forEach(btn=>{
+          const val=btn.textContent;
+          const hypot=chosen.slice();
+          hypot[i]=val;
+          const ok=(p.variants||[]).some(v=>
+            (v.available!==false)&&(v.options||[]).every((vv,j)=>!hypot[j]||hypot[j]===vv)
+          );
+          btn.disabled=!ok;
+        });
+      }
+    }
+    function selectFromChosen(p){
+      V=(p.variants||[]).find(v=>
+        (v.options||[]).every((vv,i)=>!CHOSEN[i]||CHOSEN[i]===vv)
+      )||null;
+      $('#vs-add').disabled=!(CHOSEN.every(Boolean)&&V&&(V.available!==false));
+      markSelected(CHOSEN);
+    }
+    function syncSheetFromProduct(p){
+      CURRENT=p;
+      const imgs=(p.images||[]).map(x=>x?.src||x);
+      buildSlider(imgs);
+      document.getElementById('vs-sheet-title').textContent=p.title||'Produto';
+      const base=toCents(p?.variants?.[0]?.price);
+      $pixEl.textContent=`${fmtCents(Math.round(base*0.95))} no pix`;
+      $sixEl.textContent=`ou ${fmtCents(Math.ceil(base/6))} em 6× sem juros`;
+      const raw=(p.body_html||p.description||'').toString().trim();
+      if(raw){
+        $descC.innerHTML=raw;
+        $descD.hidden=false;
+        $descD.open=false;
+      } else {
+        $descD.hidden=true;
+      }
+      buildOptions(p);
+      selectFromChosen(p);
+      $add.onclick = async ()=>{
+        if(!V || $add.__busy) return;
+        $add.__busy = true;
+        $add.disabled = true;
+        try{
+          await safeAddVariant(V.id);
+          sheetClose();
+          await refresh();
+        } finally {
+          $add.__busy = false;
+          $add.disabled = false;
+        }
+      };
+    }
+    async function openSheet(handle){
+      if (openSheet.__busy) return;
+      openSheet.__busy = true;
+      try {
+        let p = null;
+        try {
+          const js = await fetch(`/products/${encodeURIComponent(handle)}.js`).then(r=>r.ok?r.json():null);
+          if (js) p = js;
+        } catch(_){}
+        if (!p) return;
+        syncSheetFromProduct(p);
+        sheetOpen();
+      } finally {
+        openSheet.__busy = false;
+      }
+    }
+
+    ['vs-recos-track','vs-sugg-a-track','vs-sugg-b-track'].forEach(id=>{
+      const el=document.getElementById(id); if(!el) return;
+      el.addEventListener('click',(e)=>{
+        const card=e.target.closest('.vs-reco'); if(!card) return;
+        if(e.target.closest('[data-open-sheet]')||e.target.closest('[data-open-sheet-img]')){
+          openSheet(card.dataset.handle);
+        }
+      });
+    });
+
+    (async ()=>{
+      await setupThumbs();   // só 1x no início → sem piscar
+      await refresh();
+    })();
+  }
+})();
+</script>
+
+{% schema %}
+{
+  "name": "VS Drawer",
+
+  "settings": [
+    {
+      "type": "header",
+      "content": "Barra de frete no VS Drawer"
+    },
+
+    {
+      "type": "header",
+      "content": "Etapa 1 – Frete econômico"
+    },
+    {
+      "type": "checkbox",
+      "id": "vs_shipping_1_enabled",
+      "label": "Ativar etapa 1 (econômico)",
+      "default": false
+    },
+    {
+      "type": "number",
+      "id": "vs_shipping_1_threshold",
+      "label": "Valor em R$ para atingir a etapa 1",
+      "default": 399
+    },
+    {
+      "type": "text",
+      "id": "vs_shipping_1_label",
+      "label": "Texto da etapa 1",
+      "default": "Frete econômico"
+    },
+    {
+      "type": "image_picker",
+      "id": "vs_shipping_1_icon",
+      "label": "Ícone da etapa 1 (opcional)"
+    },
+
+    {
+      "type": "header",
+      "content": "Etapa 2 – Frete expresso"
+    },
+    {
+      "type": "checkbox",
+      "id": "vs_shipping_2_enabled",
+      "label": "Ativar etapa 2 (expresso)",
+      "default": false
+    },
+    {
+      "type": "number",
+      "id": "vs_shipping_2_threshold",
+      "label": "Valor em R$ para atingir a etapa 2",
+      "default": 499
+    },
+    {
+      "type": "text",
+      "id": "vs_shipping_2_label",
+      "label": "Texto da etapa 2",
+      "default": "Frete expresso"
+    },
+    {
+      "type": "image_picker",
+      "id": "vs_shipping_2_icon",
+      "label": "Ícone da etapa 2 (opcional)"
+    },
+    {
+      "type": "header",
+      "content": "Etapa 3 – Opcional"
+    },
+    {
+      "type": "checkbox",
+      "id": "vs_shipping_3_enabled",
+      "label": "Ativar etapa 3",
+      "default": false
+    },
+    {
+      "type": "number",
+      "id": "vs_shipping_3_threshold",
+      "label": "Valor em R$ para atingir a etapa 3",
+      "default": 0
+    },
+    {
+      "type": "text",
+      "id": "vs_shipping_3_label",
+      "label": "Texto da etapa 3",
+      "default": "Etapa 3"
+    },
+    {
+      "type": "image_picker",
+      "id": "vs_shipping_3_icon",
+      "label": "Ícone da etapa 3 (opcional)"
+    },
+    {
+      "type": "header",
+      "content": "Etapa 4 – Opcional"
+    },
+    {
+      "type": "checkbox",
+      "id": "vs_shipping_4_enabled",
+      "label": "Ativar etapa 4",
+      "default": false
+    },
+    {
+      "type": "number",
+      "id": "vs_shipping_4_threshold",
+      "label": "Valor em R$ para atingir a etapa 4",
+      "default": 0
+    },
+    {
+      "type": "text",
+      "id": "vs_shipping_4_label",
+      "label": "Texto da etapa 4",
+      "default": "Etapa 4"
+    },
+    {
+      "type": "image_picker",
+      "id": "vs_shipping_4_icon",
+      "label": "Ícone da etapa 4 (opcional)"
+    },
+    {
+      "type": "header",
+      "content": "Cores da barra de frete"
+    },
+    {
+      "type": "color",
+      "id": "vs_bar_gradient_from",
+      "label": "Cor inicial do gradiente da barra",
+      "default": "#EF2223"
+    },
+    {
+      "type": "color",
+      "id": "vs_bar_gradient_to",
+      "label": "Cor final do gradiente da barra",
+      "default": "#F1DD76"
+    },
+    {
+      "type": "color",
+      "id": "vs_thumb_accent_color",
+      "label": "Cor de destaque do ícone",
+      "default": "#FF8800"
+    }
+  ],
+  "blocks": [
+  {
+    "type": "gift_tier",
+    "name": "Brinde",
+    "settings": [
+      {
+        "type": "product",
+        "id": "gift_product",
+        "label": "Produto de brinde"
+      },
+      {
+        "type": "number",
+        "id": "gift_threshold",
+        "label": "Valor para ganhar (R$)",
+        "default": 100
+      },
+      {
+        "type": "checkbox",
+        "id": "gift_accum",
+        "label": "Brinde acumulável",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "gift_allow_buy",
+        "label": "Permitir compra normal deste produto",
+        "info": "Se marcado, o cliente pode comprar mais unidades além do 1 brinde grátis.",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "gift_title",
+        "label": "Título do brinde (opcional)",
+        "info": "Se vazio, usa o título do produto."
+      },
+      {
+        "type": "image_picker",
+        "id": "gift_image",
+        "label": "Imagem da thumb (opcional)"
+      },
+      {
+        "type": "textarea",
+        "id": "gift_extra_handles",
+        "label": "Handles extras (opcional)",
+        "info": "Separe por vírgulas"
+      }
+    ]
+  }
+],
+
+  "max_blocks": 20,
+
+  "presets": [
+    {
+      "name": "VS Drawer"
+    }
+  ]
+}
+{% endschema %}

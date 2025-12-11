@@ -1,0 +1,1113 @@
+{%- comment -%}
+  Section: Versiani — Conjuntos Fita
+  - Cards colapsáveis
+  - Seletor global de variantes (exibe só "Fita")
+  - Filtra lista por disponibilidade nas opções selecionadas
+  - Modal de imagens com setas + fechar + thumbs
+  - Ribbons por tag (tag|texto|#cor)
+  - Preço: DE (compare-at), POR (cupom + pix), parcelas, no pix
+{%- endcomment -%}
+
+{%- liquid
+  assign section_id = section.id
+  assign vs_handle = section.settings.collection_handle | default: 'conjuntosfita'
+  assign vs_coll = collections[vs_handle]
+
+  assign global_option_name = section.settings.global_option_name | default: 'Fita'
+  assign desired_opt1 = section.settings.match_option1_name | default: 'Tamanho'
+  assign desired_opt2 = section.settings.match_option2_name | default: ''
+
+  assign coupon_pct = section.settings.coupon_percent | default: 0
+  assign coupon_label = section.settings.coupon_label | default: ''
+  assign pix_pct = section.settings.pix_percent | default: 0
+
+  assign installments_count = section.settings.installments_count | default: 6
+
+  assign ribbon_map_raw = section.settings.ribbon_map | default: ''
+-%}
+
+<section class="vs-conjuntos" id="vs-conjuntos-{{ section_id }}" {% render 'section-properties' %}>
+  <div class="vs-conjuntos__inner">
+    {%- if section.settings.heading != blank -%}
+      <header class="vs-conjuntos__header">
+        <h2 class="vs-conjuntos__title">{{ section.settings.heading }}</h2>
+        {%- if section.settings.subheading != blank -%}
+          <p class="vs-conjuntos__sub">{{ section.settings.subheading }}</p>
+        {%- endif -%}
+      </header>
+    {%- endif -%}
+
+    {%- if vs_coll == blank or vs_coll.products_count == 0 -%}
+      <p class="vs-conjuntos__empty">
+        Nenhum produto encontrado na coleção <strong>{{ vs_handle }}</strong>. Confira o handle da coleção.
+      </p>
+    {%- else -%}
+      {%- comment -%} ---------- Global selector (usa estilos do tema) ---------- {%- endcomment -%}
+      <div class="vs-global-variant" data-vs-global-variant>
+        <div class="vs-global-variant__header">
+          <span class="vs-global-variant__label">{{ global_option_name }}</span>
+          <span class="vs-global-variant__hint">{{ section.settings.global_help_text }}</span>
+        </div>
+
+        <div class="vs-global-variant__options">
+          {%- assign options_union = '' -%}
+          {%- for product in vs_coll.products -%}
+            {%- for opt in product.options_with_values -%}
+              {%- assign opt_name_down = opt.name | downcase -%}
+              {%- if opt_name_down == 'tamanho' or opt.name == desired_opt1 or opt.name == desired_opt2 -%}
+                {%- for v in opt.values -%}
+                  {%- unless options_union contains v -%}
+                    {%- assign options_union = options_union | append: v | append: '||' -%}
+                  {%- endunless -%}
+                {%- endfor -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endfor -%}
+
+          {%- assign options_union_arr = options_union | split: '||' -%}
+          {%- assign options_union_arr = options_union_arr | uniq -%}
+
+          {%- assign default_sel = section.settings.default_size | default: '' -%}
+          {%- if default_sel == blank and options_union_arr.size > 0 -%}
+            {%- assign default_sel = options_union_arr[0] -%}
+          {%- endif -%}
+
+          {%- for v in options_union_arr -%}
+            {%- if v != blank -%}
+              {%- assign is_checked = false -%}
+              {%- if v == default_sel -%}{%- assign is_checked = true -%}{%- endif -%}
+              <label class="vs-swatch">
+                <input
+                  type="radio"
+                  name="vs_global_size_{{ section_id }}"
+                  value="{{ v | escape }}"
+                  {% if is_checked %}checked{% endif %}
+                  data-vs-global-value
+                >
+                <span class="block-swatch">{{ v }}</span>
+              </label>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      </div>
+
+      {%- comment -%} ---------- List ---------- {%- endcomment -%}
+      <div class="vs-list" data-vs-list>
+        {%- assign idx = 0 -%}
+        {%- for product in vs_coll.products -%}
+          {%- assign idx = idx | plus: 1 -%}
+
+          {%- comment -%}
+            Decide "tipo" do produto (top/calcinha/conjunto etc) pela tag (configurável)
+          {%- endcomment -%}
+          {%- assign part_type = '' -%}
+          {%- if section.settings.detect_top_tag != blank and product.tags contains section.settings.detect_top_tag -%}
+            {%- assign part_type = 'top' -%}
+          {%- elsif section.settings.detect_bottom_tag != blank and product.tags contains section.settings.detect_bottom_tag -%}
+            {%- assign part_type = 'bottom' -%}
+          {%- else -%}
+            {%- assign part_type = 'any' -%}
+          {%- endif -%}
+
+          {%- comment -%} Ribbon por tag (tag|texto|#cor) {%- endcomment -%}
+          {%- assign ribbon_text = '' -%}
+          {%- assign ribbon_color = '' -%}
+          {%- if ribbon_map_raw != blank -%}
+            {%- assign ribbon_lines = ribbon_map_raw | newline_to_br | split: '<br />' -%}
+            {%- for line in ribbon_lines -%}
+              {%- assign l = line | strip -%}
+              {%- if l != blank -%}
+                {%- assign parts = l | split: '|' -%}
+                {%- assign ttag = parts[0] | strip -%}
+                {%- if ttag != blank and product.tags contains ttag -%}
+                  {%- assign ribbon_text = parts[1] | default: '' | strip -%}
+                  {%- assign ribbon_color = parts[2] | default: '' | strip -%}
+                  {%- break -%}
+                {%- endif -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+
+          {%- comment -%} Price blocks {%- endcomment -%}
+          {%- assign v = product.selected_or_first_available_variant -%}
+          {%- assign compare_price = v.compare_at_price | default: 0 -%}
+          {%- assign base_price = v.price | default: 0 -%}
+          {%- assign show_compare = false -%}
+          {%- if section.settings.show_compare_price -%}
+            {%- if compare_price > base_price and compare_price > 0 -%}
+              {%- assign show_compare = true -%}
+            {%- endif -%}
+          {%- endif -%}
+
+          {%- assign discounted_from_compare = compare_price -%}
+          {%- if discounted_from_compare == 0 -%}
+            {%- assign discounted_from_compare = base_price -%}
+          {%- endif -%}
+
+          {%- assign after_coupon = discounted_from_compare -%}
+          {%- if coupon_pct > 0 -%}
+            {%- assign coupon_multiplier = 100 | minus: coupon_pct -%}
+            {%- assign after_coupon = discounted_from_compare | times: coupon_multiplier | divided_by: 100 -%}
+          {%- endif -%}
+
+          {%- assign pix_price = after_coupon -%}
+          {%- if pix_pct > 0 -%}
+            {%- assign pix_multiplier = 100 | minus: pix_pct -%}
+            {%- assign pix_price = after_coupon | times: pix_multiplier | divided_by: 100 -%}
+          {%- endif -%}
+
+          {%- assign installment_value = after_coupon | divided_by: installments_count -%}
+
+          <details
+            class="vs-card"
+            data-vs-card
+            data-product-handle="{{ product.handle }}"
+            data-part-type="{{ part_type }}"
+            data-product-json="{{ product | json | escape }}"
+            {% if idx == 1 and section.settings.open_first_card %}open{% endif %}
+          >
+            <summary class="vs-card__summary">
+              <div class="vs-card__thumb">
+                {%- assign thumb = product.featured_media -%}
+                {%- if thumb != blank -%}
+                  {{
+                    thumb
+                    | image_url: width: 160
+                    | image_tag: loading: 'lazy', widths: '80,120,160', sizes: '56px', alt: product.title
+                  }}
+                {%- endif -%}
+
+                {%- if ribbon_text != blank -%}
+                  <div class="vs-ribbon" style="{% if ribbon_color != blank %}--vs-ribbon-color: {{ ribbon_color }};{% endif %}">
+                    <span class="vs-ribbon__txt">{{ ribbon_text }}</span>
+                  </div>
+                {%- endif -%}
+              </div>
+
+              <div class="vs-card__meta">
+                <div class="vs-card__title-row">
+                  <div class="vs-card__title">{{ product.title }}</div>
+                </div>
+
+                {%- if section.settings.show_price -%}
+                  <div class="vs-price">
+                    {%- if show_compare -%}
+                      <div class="vs-price__compare">{{ compare_price | money }}</div>
+                    {%- endif -%}
+
+                    <div class="vs-price__main">
+                      <span class="vs-price__label">Por:</span>
+                      <span class="vs-price__value">{{ after_coupon | money }}</span>
+                      {%- if coupon_pct > 0 and coupon_label != blank -%}
+                        <span class="vs-price__coupon">com o cupom {{ coupon_label }}</span>
+                      {%- endif -%}
+                      {%- if pix_pct > 0 -%}
+                        <span class="vs-price__pixhint">e {{ pix_pct }}% off no pix</span>
+                      {%- endif -%}
+                    </div>
+
+                    <div class="vs-price__installments">
+                      em até {{ installments_count }}x de {{ installment_value | money }} sem juros
+                    </div>
+
+                    {%- if pix_pct > 0 -%}
+                      <div class="vs-price__pix">
+                        {{ pix_price | money }} <span>no pix</span>
+                      </div>
+                    {%- endif -%}
+                  </div>
+                {%- endif -%}
+              </div>
+
+              <div class="vs-card__actions">
+                <button
+                  type="button"
+                  class="vs-iconbtn"
+                  aria-label="Adicionar ao carrinho"
+                  data-vs-add
+                >
+                  {%- comment -%} usa ícone nativo do tema se existir {%- endcomment -%}
+                  {%- render 'icon' with 'cart' -%}
+                  <span class="visually-hidden">Adicionar</span>
+                </button>
+              </div>
+            </summary>
+
+            <div class="vs-card__body">
+              <div class="vs-card__media" data-vs-open-media role="button" tabindex="0" aria-label="Ver imagens">
+                {%- assign hero = product.featured_media -%}
+                {%- if hero != blank -%}
+                  {{
+                    hero
+                    | image_url: width: 900
+                    | image_tag: loading: 'lazy', widths: '360,540,720,900', sizes: '100vw', alt: product.title
+                  }}
+                {%- endif -%}
+                <div class="vs-card__media-hint">Toque para ver mais imagens</div>
+              </div>
+
+              <div class="vs-card__variants" data-vs-variant-ui>
+                <div class="vs-card__variants-title">Selecione o tamanho</div>
+                <div class="vs-card__variants-grid" data-vs-variants></div>
+                <div class="vs-card__note">{{ section.settings.global_note }}</div>
+              </div>
+
+              {%- if section.settings.show_description and product.description != blank -%}
+                <div class="vs-card__desc rte">
+                  {{ product.description }}
+                </div>
+              {%- endif -%}
+            </div>
+          </details>
+        {%- endfor -%}
+      </div>
+
+      {%- comment -%} ---------- Modal (dialog nativo) ---------- {%- endcomment -%}
+      <dialog class="vs-modal" data-vs-modal>
+        <button class="vs-modal__close" type="button" data-vs-close aria-label="Fechar">
+          ×
+        </button>
+
+        <div class="vs-modal__content">
+          <button class="vs-modal__nav vs-modal__nav--prev" type="button" data-vs-prev aria-label="Anterior">‹</button>
+
+          <figure class="vs-modal__figure">
+            <img data-vs-modal-img alt="" loading="lazy">
+            <figcaption class="vs-modal__caption" data-vs-modal-cap></figcaption>
+          </figure>
+
+          <button class="vs-modal__nav vs-modal__nav--next" type="button" data-vs-next aria-label="Próxima">›</button>
+        </div>
+
+        <div class="vs-modal__thumbs" data-vs-modal-thumbs></div>
+      </dialog>
+    {%- endif -%}
+  </div>
+
+  <style>
+    /* Base leve (menos radius + menos bordas) */
+    #vs-conjuntos-{{ section_id }} {
+      --vs-border: rgb(var(--text-color) / 0.10);
+      --vs-soft: rgb(var(--text-color) / 0.06);
+      --vs-radius: 14px;
+      --vs-radius-sm: 12px;
+      --vs-gap: 10px;
+      --vs-pad: 12px;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-conjuntos__inner {
+      max-width: {{ section.settings.max_width | default: 680 }}px;
+      margin: 0 auto;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-conjuntos__header {
+      margin-bottom: 14px;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-conjuntos__title {
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-size: 18px;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-conjuntos__sub {
+      margin-top: 4px;
+      opacity: .75;
+      font-size: 13px;
+    }
+
+    /* Global selector */
+    #vs-conjuntos-{{ section_id }} .vs-global-variant {
+      border: 1px solid var(--vs-border);
+      border-radius: var(--vs-radius);
+      padding: var(--vs-pad);
+      margin-bottom: 12px;
+      background: rgb(var(--background));
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-global-variant__header {
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-global-variant__label {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-global-variant__hint {
+      font-size: 12px;
+      opacity: .7;
+      text-align: right;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-global-variant__options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-swatch input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* usa classes do tema: .block-swatch já tem borda/raio/filled e selecionado */
+    #vs-conjuntos-{{ section_id }} .vs-swatch .block-swatch {
+      height: 40px;
+      padding-inline: 14px;
+      border-radius: var(--rounded-button);
+      font-size: 14px;
+    }
+
+    /* Cards colapsáveis */
+    #vs-conjuntos-{{ section_id }} .vs-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-card {
+      border: 1px solid var(--vs-border);
+      border-radius: var(--vs-radius);
+      overflow: hidden;
+      background: rgb(var(--background));
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-card__summary {
+      display: grid;
+      grid-template-columns: 56px minmax(0,1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 12px;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    #vs-conjuntos-{{ section_id }} details > summary { list-style: none; }
+    #vs-conjuntos-{{ section_id }} details > summary::-webkit-details-marker { display:none; }
+
+    #vs-conjuntos-{{ section_id }} .vs-card__thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      background: var(--vs-soft);
+    }
+    #vs-conjuntos-{{ section_id }} .vs-card__thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover; /* atenção pro preenchimento */
+      display: block;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-card__title {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Preço */
+    #vs-conjuntos-{{ section_id }} .vs-price { margin-top: 4px; }
+    #vs-conjuntos-{{ section_id }} .vs-price__compare {
+      font-size: 12px;
+      opacity: .6;
+      text-decoration: line-through;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-price__main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 13px;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-price__label { opacity: .7; }
+    #vs-conjuntos-{{ section_id }} .vs-price__value { font-weight: 800; }
+    #vs-conjuntos-{{ section_id }} .vs-price__coupon,
+    #vs-conjuntos-{{ section_id }} .vs-price__pixhint {
+      opacity: .7;
+      font-size: 12px;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-price__installments {
+      margin-top: 3px;
+      font-size: 12px;
+      opacity: .75;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-price__pix {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-price__pix span {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: .75;
+      margin-left: 4px;
+    }
+
+    /* Botão ícone (leve, nativo-ish) */
+    #vs-conjuntos-{{ section_id }} .vs-iconbtn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--vs-border);
+      background: rgb(var(--background));
+      display: grid;
+      place-items: center;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-iconbtn:hover {
+      border-color: rgb(var(--text-color) / 0.18);
+    }
+    #vs-conjuntos-{{ section_id }} .vs-iconbtn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Body do card */
+    #vs-conjuntos-{{ section_id }} .vs-card__body {
+      padding: 0 12px 12px;
+      display: grid;
+      gap: 12px;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-card__media {
+      border-radius: var(--vs-radius-sm);
+      overflow: hidden;
+      background: var(--vs-soft);
+      position: relative;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-card__media img {
+      width: 100%;
+      height: 340px;
+      object-fit: cover; /* ajuste pro card */
+      display: block;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-card__media-hint {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      background: rgb(0 0 0 / 0.55);
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+
+    /* Variantes dentro do card (mesma pegada do variant picker do tema) */
+    #vs-conjuntos-{{ section_id }} .vs-card__variants {
+      border: 1px solid var(--vs-border);
+      border-radius: var(--vs-radius);
+      padding: 12px;
+      background: rgb(var(--background));
+    }
+    #vs-conjuntos-{{ section_id }} .vs-card__variants-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-card__variants-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-card__note {
+      margin-top: 10px;
+      font-size: 12px;
+      opacity: .7;
+    }
+
+    /* Ribbon discreto (clip-path style) */
+    #vs-conjuntos-{{ section_id }} .vs-ribbon {
+      --vs-ribbon-color: #111;
+      position: absolute;
+      top: -2px;
+      left: 8px;
+      filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.20));
+      pointer-events: none;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-ribbon__txt {
+      display: inline-block;
+      padding: 6px 10px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #fff;
+      background: var(--vs-ribbon-color);
+      border-radius: 10px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), 50% 100%, 0 calc(100% - 6px));
+    }
+
+    /* Modal imagens */
+    #vs-conjuntos-{{ section_id }} .vs-modal {
+      border: none;
+      padding: 0;
+      width: min(92vw, 560px);
+      background: transparent;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-modal::backdrop {
+      background: rgb(0 0 0 / 0.55);
+      backdrop-filter: blur(4px);
+    }
+    #vs-conjuntos-{{ section_id }} .vs-modal__close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgb(255 255 255 / 0.18);
+      background: rgb(0 0 0 / 0.4);
+      color: #fff;
+      font-size: 22px;
+      display: grid;
+      place-items: center;
+      z-index: 2;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-modal__content {
+      position: relative;
+      background: rgb(var(--background));
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--vs-border);
+      display: grid;
+      grid-template-columns: 48px 1fr 48px;
+      align-items: center;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-modal__figure {
+      margin: 0;
+      padding: 18px;
+      display: grid;
+      place-items: center;
+      gap: 10px;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-modal__figure img {
+      width: 100%;
+      height: 520px;
+      object-fit: contain; /* caber no container */
+      display: block;
+      border-radius: 14px;
+      background: var(--vs-soft);
+    }
+    #vs-conjuntos-{{ section_id }} .vs-modal__caption {
+      font-size: 12px;
+      opacity: .75;
+      text-align: center;
+    }
+
+    #vs-conjuntos-{{ section_id }} .vs-modal__nav {
+      height: 100%;
+      border: none;
+      background: transparent;
+      font-size: 28px;
+      opacity: .75;
+      display: grid;
+      place-items: center;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-modal__nav:hover { opacity: 1; }
+
+    #vs-conjuntos-{{ section_id }} .vs-modal__thumbs {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      overflow: auto;
+      padding: 10px 6px 0;
+      justify-content: center;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-modal__thumbs button {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      border: 1px solid var(--vs-border);
+      overflow: hidden;
+      background: var(--vs-soft);
+      flex: 0 0 auto;
+      padding: 0;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-modal__thumbs img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #vs-conjuntos-{{ section_id }} .vs-modal__thumbs button[aria-current="true"] {
+      box-shadow: 0 0 0 2px rgb(var(--text-color));
+      border-color: transparent;
+    }
+
+    /* Utilities */
+    #vs-conjuntos-{{ section_id }} .visually-hidden {
+      position: absolute !important;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+
+  <script>
+    (() => {
+      const root = document.querySelector('#vs-conjuntos-{{ section_id }}');
+      if (!root) return;
+
+      const list = root.querySelector('[data-vs-list]');
+      const globalRadios = root.querySelectorAll('[data-vs-global-value]');
+      const modal = root.querySelector('[data-vs-modal]');
+      const modalImg = root.querySelector('[data-vs-modal-img]');
+      const modalCap = root.querySelector('[data-vs-modal-cap]');
+      const thumbsWrap = root.querySelector('[data-vs-modal-thumbs]');
+      const btnClose = root.querySelector('[data-vs-close]');
+      const btnPrev = root.querySelector('[data-vs-prev]');
+      const btnNext = root.querySelector('[data-vs-next]');
+
+      const pickers = new Map(); // handle -> state
+      let activeGallery = null;
+
+      const moneyFormat = (cents) => {
+        try {
+          const n = (cents || 0) / 100;
+          return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        } catch (e) {
+          return 'R$' + ((cents || 0) / 100).toFixed(2).replace('.', ',');
+        }
+      };
+
+      // Helpers: match option by name
+      const normalize = (s) => (s || '').toString().trim().toLowerCase();
+
+      const OPT1 = normalize('{{ desired_opt1 }}');
+      const OPT2 = normalize('{{ desired_opt2 }}');
+
+      const getSelectedGlobalValue = () => {
+        const checked = root.querySelector('[data-vs-global-value]:checked');
+        return checked ? checked.value : null;
+      };
+
+      const buildVariantsUI = (cardEl, product) => {
+        const host = cardEl.querySelector('[data-vs-variants]');
+        if (!host) return;
+
+        host.innerHTML = '';
+
+        // Descobre qual option do produto é "tamanho"
+        const sizeOptionIndex = product.options.findIndex((o) => {
+          const n = normalize(o);
+          if (OPT1 && n === OPT1) return true;
+          if (OPT2 && n === OPT2) return true;
+          if (n === 'tamanho') return true;
+          return false;
+        });
+
+        // fallback: se não achou, usa option1
+        const idx = sizeOptionIndex >= 0 ? sizeOptionIndex : 0;
+
+        const values = Array.from(new Set(product.variants.map(v => v.options[idx]))).filter(Boolean);
+
+        const current = getSelectedGlobalValue() || values[0];
+
+        values.forEach((val) => {
+          const label = document.createElement('label');
+          label.className = 'vs-swatch';
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = `vs_size_${product.handle}_{{ section_id }}`;
+          input.value = val;
+          input.checked = (val === current);
+          input.dataset.vsSizeValue = '1';
+
+          const span = document.createElement('span');
+          span.className = 'block-swatch';
+          span.textContent = val;
+
+          label.appendChild(input);
+          label.appendChild(span);
+          host.appendChild(label);
+        });
+
+        pickers.set(product.handle, { product, sizeIdx: idx });
+
+        // bind selection
+        host.addEventListener('change', (e) => {
+          if (!e.target || !e.target.matches('[data-vs-size-value]')) return;
+          refreshAvailability();
+        }, { passive: true });
+      };
+
+      const productMatchesGlobal = (product, globalValue) => {
+        if (!globalValue) return true;
+
+        // Precisa ter pelo menos uma variante disponível que bata com o valor
+        const sizeIdx = product.options.findIndex((o) => {
+          const n = normalize(o);
+          if (OPT1 && n === OPT1) return true;
+          if (OPT2 && n === OPT2) return true;
+          if (n === 'tamanho') return true;
+          return false;
+        });
+
+        const idx = sizeIdx >= 0 ? sizeIdx : 0;
+
+        return product.variants.some(v => v.available && v.options[idx] === globalValue);
+      };
+
+      const refreshAvailability = () => {
+        const globalValue = getSelectedGlobalValue();
+
+        const cards = list.querySelectorAll('[data-vs-card]');
+        cards.forEach((card) => {
+          const json = card.getAttribute('data-product-json');
+          if (!json) return;
+
+          let product;
+          try { product = JSON.parse(json); } catch (e) { return; }
+
+          const localHost = card.querySelector('[data-vs-variants]');
+          const localChecked = localHost ? localHost.querySelector('[data-vs-size-value]:checked') : null;
+          const localValue = localChecked ? localChecked.value : null;
+
+          // regra: se existir seletor local, ele tem prioridade; senão usa global
+          const valueToMatch = localValue || globalValue;
+
+          const ok = productMatchesGlobal(product, valueToMatch);
+          card.style.display = ok ? '' : 'none';
+
+          // Se card não bate, fecha para evitar jumps
+          if (!ok) card.removeAttribute('open');
+        });
+      };
+
+      const openModalWith = (product, startIndex = 0) => {
+        const medias = (product.media || []).filter(m => m.media_type === 'image');
+        if (medias.length === 0) return;
+
+        activeGallery = { product, medias, index: Math.max(0, Math.min(startIndex, medias.length - 1)) };
+
+        const render = () => {
+          const item = activeGallery.medias[activeGallery.index];
+          const src = item.preview_image && item.preview_image.src ? item.preview_image.src : '';
+          const alt = (item.alt || product.title || '').toString();
+
+          if (modalImg) {
+            modalImg.src = src;
+            modalImg.alt = alt;
+          }
+          if (modalCap) {
+            modalCap.textContent = product.title || '';
+          }
+          if (thumbsWrap) {
+            thumbsWrap.innerHTML = '';
+            activeGallery.medias.forEach((m, i) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.setAttribute('aria-label', 'Abrir imagem ' + (i + 1));
+              b.setAttribute('aria-current', i === activeGallery.index ? 'true' : 'false');
+              const img = document.createElement('img');
+              img.loading = 'lazy';
+              img.alt = '';
+              img.src = (m.preview_image && m.preview_image.src) ? m.preview_image.src : '';
+              b.appendChild(img);
+              b.addEventListener('click', () => {
+                activeGallery.index = i;
+                render();
+              });
+              thumbsWrap.appendChild(b);
+            });
+          }
+        };
+
+        render();
+
+        if (modal && typeof modal.showModal === 'function') {
+          if (!modal.open) modal.showModal();
+        } else if (modal) {
+          modal.setAttribute('open', 'open');
+        }
+      };
+
+      const stepModal = (dir) => {
+        if (!activeGallery) return;
+        const n = activeGallery.medias.length;
+        activeGallery.index = (activeGallery.index + dir + n) % n;
+        // re-render
+        const product = activeGallery.product;
+        openModalWith(product, activeGallery.index);
+      };
+
+      const closeModal = () => {
+        if (!modal) return;
+        if (typeof modal.close === 'function' && modal.open) modal.close();
+        modal.removeAttribute('open');
+        activeGallery = null;
+      };
+
+      // Bind modal controls
+      if (btnClose) btnClose.addEventListener('click', closeModal);
+      if (btnPrev) btnPrev.addEventListener('click', () => stepModal(-1));
+      if (btnNext) btnNext.addEventListener('click', () => stepModal(1));
+
+      document.addEventListener('keydown', (e) => {
+        if (!modal || !modal.open) return;
+        if (e.key === 'Escape') closeModal();
+        if (e.key === 'ArrowLeft') stepModal(-1);
+        if (e.key === 'ArrowRight') stepModal(1);
+      });
+
+      // Init cards
+      const cards = list ? list.querySelectorAll('[data-vs-card]') : [];
+      cards.forEach((card) => {
+        const json = card.getAttribute('data-product-json');
+        if (!json) return;
+
+        let product;
+        try { product = JSON.parse(json); } catch (e) { return; }
+
+        buildVariantsUI(card, product);
+
+        // Click media => open modal
+        const media = card.querySelector('[data-vs-open-media]');
+        if (media) {
+          const open = () => openModalWith(product, 0);
+          media.addEventListener('click', open);
+          media.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+          });
+        }
+
+        // Add to cart (1 item)
+        const btnAdd = card.querySelector('[data-vs-add]');
+        if (btnAdd) {
+          btnAdd.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const globalValue = getSelectedGlobalValue();
+            const localHost = card.querySelector('[data-vs-variants]');
+            const localChecked = localHost ? localHost.querySelector('[data-vs-size-value]:checked') : null;
+            const sizeValue = localChecked ? localChecked.value : globalValue;
+
+            // resolve variant id
+            const st = pickers.get(product.handle);
+            const sizeIdx = st ? st.sizeIdx : 0;
+            const match = product.variants.find(v => v.available && v.options[sizeIdx] === sizeValue) || product.variants.find(v => v.available) || product.variants[0];
+            if (!match) return;
+
+            btnAdd.disabled = true;
+            btnAdd.style.opacity = '0.6';
+            try {
+              const res = await fetch('/cart/add.js', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ id: match.id, quantity: 1 })
+              });
+              if (!res.ok) throw new Error('Cart add failed');
+
+              // abre drawer do tema se existir
+              document.documentElement.dispatchEvent(new CustomEvent('cart:refresh', { bubbles: true }));
+              document.documentElement.dispatchEvent(new CustomEvent('cart:open', { bubbles: true }));
+            } catch (err) {
+              console.warn(err);
+            } finally {
+              btnAdd.disabled = false;
+              btnAdd.style.opacity = '';
+            }
+          });
+        }
+      });
+
+      // Global change filters list
+      globalRadios.forEach((r) => {
+        r.addEventListener('change', () => refreshAvailability(), { passive: true });
+      });
+
+      // first pass
+      refreshAvailability();
+    })();
+  </script>
+</section>
+
+{% schema %}
+{
+  "name": "Versiani — Conjuntos Fita",
+  "settings": [
+    {
+      "type": "text",
+      "id": "collection_handle",
+      "label": "Handle da coleção",
+      "default": "conjuntosfita"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Título",
+      "default": "Conjuntos Fita"
+    },
+    {
+    "type": "text",
+    "id": "subheading",
+    "label": "Subtítulo",
+    "default": "Escolha o tamanho e adicione o conjunto."
+    },
+    {
+      "type": "range",
+      "id": "max_width",
+      "label": "Largura máxima (px)",
+      "min": 360,
+      "max": 980,
+      "step": 10,
+      "default": 680
+    },
+
+    {
+      "type": "header",
+      "content": "Seletor global"
+    },
+    {
+      "type": "text",
+      "id": "global_option_name",
+      "label": "Nome exibido (sem o produto)",
+      "default": "Fita"
+    },
+    {
+      "type": "text",
+      "id": "global_help_text",
+      "label": "Texto de ajuda",
+      "default": "O tamanho escolhido aqui vale para todos os conjuntos abaixo."
+    },
+    {
+      "type": "text",
+      "id": "global_note",
+      "label": "Nota abaixo do seletor",
+      "default": "O tamanho escolhido aqui vale para todos os conjuntos abaixo."
+    },
+    {
+      "type": "text",
+      "id": "default_size",
+      "label": "Valor padrão (opcional)",
+      "default": "P"
+    },
+    {
+      "type": "text",
+      "id": "match_option1_name",
+      "label": "Nome da opção (tamanho) — 1",
+      "default": "Tamanho"
+    },
+    {
+      "type": "text",
+      "id": "match_option2_name",
+      "label": "Nome da opção (tamanho) — 2 (opcional)",
+      "default": "-"
+    },
+
+    {
+      "type": "header",
+      "content": "Ribbons por tag"
+    },
+    {
+      "type": "textarea",
+      "id": "ribbon_map",
+      "label": "Mapeamento: tag|texto|#cor (1 por linha)",
+      "default": "novo|NOVO|#7b3aed\nmais-vendido|MAIS VENDIDO|#15803d"
+    },
+
+    {
+      "type": "header",
+      "content": "Preço"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_price",
+      "label": "Mostrar bloco de preço",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_compare_price",
+      "label": "Mostrar DE (compare-at)",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "coupon_percent",
+      "label": "Cupom (%) aplicado sobre o compare-at (ou price se não houver)",
+      "min": 0,
+      "max": 60,
+      "step": 1,
+      "default": 10
+    },
+    {
+      "type": "text",
+      "id": "coupon_label",
+      "label": "Nome do cupom (texto)",
+      "default": "VERAO"
+    },
+    {
+      "type": "range",
+      "id": "pix_percent",
+      "label": "Desconto Pix (%) adicional",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "type": "range",
+      "id": "installments_count",
+      "label": "Parcelas (exibir sempre 'em até Nx de')",
+      "min": 1,
+      "max": 12,
+      "step": 1,
+      "default": 6
+    },
+
+    {
+      "type": "header",
+      "content": "UI / Conteúdo"
+    },
+    {
+      "type": "checkbox",
+      "id": "open_first_card",
+      "label": "Abrir o primeiro card",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "Mostrar descrição no card aberto",
+      "default": false
+    },
+
+    {
+      "type": "header",
+      "content": "Detecção (opcional)"
+    },
+    {
+      "type": "text",
+      "id": "detect_top_tag",
+      "label": "Tag para identificar TOP (opcional)",
+      "default": "top"
+    },
+    {
+      "type": "text",
+      "id": "detect_bottom_tag",
+      "label": "Tag para identificar CALCINHA (opcional)",
+      "default": "calcinha"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Versiani — Conjuntos Fita"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,1850 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "Dropmeta Aurohra®",
+    "theme_version": "3.0",
+    "theme_author": "Dropmeta",
+    "theme_documentation_url": "https://instagram.com/dropmeta",
+    "theme_support_url": "https://instagram.com/dropmeta"
+  },
+  {
+    "name": "Licença - Dropmeta",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Todas as modificações realizadas nesse tema são propriedade de Dropmeta. Processos judicias estão sujeitos em caso de pirataria! [Site Oficial](https://Dropmeta.com.br/aurohra/)"
+      },
+      {
+        "type": "text",
+        "id": "identificator",
+        "label": "Chave de licença"
+      }
+    ]
+  },
+  {
+    "name": "Aparência e espaçamento",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Adapte o tema ao estilo da sua marca alterando elementos arredondados, espaçamento e estilo dos ícones."
+      },
+      {
+        "type": "range",
+        "id": "page_width",
+        "min": 1300,
+        "max": 1800,
+        "step": 20,
+        "unit": "px",
+        "label": "Largura da página",
+        "default": 1600
+      },
+      {
+        "type": "header",
+        "content": "Espaçamento da seção"
+      },
+      {
+        "type": "select",
+        "id": "section_vertical_spacing",
+        "label": "Espaço vertical entre seções",
+        "options": [
+          {
+            "value": "xsmall",
+            "label": "Muito pequeno"
+          },
+          {
+            "value": "small",
+            "label": "Pequeno"
+          },
+          {
+            "value": "medium",
+            "label": "Médio"
+          },
+          {
+            "value": "large",
+            "label": "Grande"
+          }
+        ],
+        "default": "medium"
+      },
+      {
+        "type": "select",
+        "id": "section_boxed_horizontal_spacing",
+        "label": "Espaço horizontal dentro das seções",
+        "options": [
+          {
+            "value": "xsmall",
+            "label": "Muito pequeno"
+          },
+          {
+            "value": "small",
+            "label": "Pequeno"
+          },
+          {
+            "value": "medium",
+            "label": "Médio"
+          },
+          {
+            "value": "large",
+            "label": "Grande"
+          }
+        ],
+        "default": "medium"
+      },
+      {
+        "type": "header",
+        "content": "Arredondamento"
+      },
+      {
+        "type": "range",
+        "id": "button_border_radius",
+        "min": 0,
+        "max": 64,
+        "step": 2,
+        "unit": "px",
+        "label": "Raio do botão",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "input_border_radius",
+        "min": 0,
+        "max": 64,
+        "step": 2,
+        "unit": "px",
+        "label": "Raio do campo de entrada",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "block_border_radius",
+        "min": 0,
+        "max": 64,
+        "step": 4,
+        "unit": "px",
+        "label": "Raio do bloco",
+        "default": 0
+      },
+      {
+        "type": "header",
+        "content": "Sombra"
+      },
+      {
+        "type": "range",
+        "id": "block_shadow_opacity",
+        "min": 0,
+        "max": 100,
+        "unit": "%",
+        "label": "Opacidade",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "block_shadow_horizontal_offset",
+        "min": -32,
+        "max": 32,
+        "step": 2,
+        "unit": "px",
+        "label": "Deslocamento horizontal",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "block_shadow_vertical_offset",
+        "min": -32,
+        "max": 32,
+        "step": 2,
+        "unit": "px",
+        "label": "Deslocamento vertical",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "block_shadow_blur",
+        "min": 0,
+        "max": 60,
+        "step": 5,
+        "unit": "px",
+        "label": "Desfoque",
+        "default": 50
+      },
+      {
+        "type": "header",
+        "content": "Ícone"
+      },
+      {
+        "type": "range",
+        "id": "icon_stroke_width",
+        "min": 1,
+        "max": 2,
+        "step": 0.1,
+        "unit": "px",
+        "label": "Espessura do ícone",
+        "default": 2
+      },
+      {
+        "type": "select",
+        "id": "icon_style",
+        "label": "Estilo do ícone",
+        "info": "Nem todos os ícones têm estilo duo-tone.",
+        "options": [
+          {
+            "value": "mono",
+            "label": "Monocromático"
+          },
+          {
+            "value": "duo",
+            "label": "Duo-tone"
+          }
+        ],
+        "default": "duo"
+      },
+      {
+        "type": "header",
+        "content": "Botão"
+      },
+      {
+        "type": "select",
+        "id": "button_style",
+        "label": "Estilo do botão",
+        "options": [
+          {
+            "value": "fill",
+            "label": "Preenchido"
+          },
+          {
+            "value": "outline",
+            "label": "Contorno"
+          }
+        ],
+        "default": "fill"
+      },
+      {
+        "type": "select",
+        "id": "button_hover_effect",
+        "label": "Efeito ao passar o mouse",
+        "info": "O efeito ao passar o mouse não está disponível em dispositivos de toque (telefone, tablet...).",
+        "options": [
+          {
+            "value": "none",
+            "label": "Nenhum"
+          },
+          {
+            "value": "fade",
+            "label": "Desvanecer"
+          },
+          {
+            "value": "reverse",
+            "label": "Inverter estilo"
+          }
+        ],
+        "default": "fade"
+      }
+    ]
+  },
+  {
+    "name": "Cores",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Geral"
+      },
+      {
+        "type": "color",
+        "id": "background",
+        "label": "Fundo",
+        "default": "#ffffff"
+      },
+      {
+        "type": "color",
+        "id": "text_color",
+        "label": "Texto",
+        "default": "#677279"
+      },
+      {
+        "type": "color",
+        "id": "success_color",
+        "label": "Sucesso",
+        "default": "#00a341"
+      },
+      {
+        "type": "color",
+        "id": "warning_color",
+        "label": "Aviso",
+        "default": "#ffb74a"
+      },
+      {
+        "type": "color",
+        "id": "error_color",
+        "label": "Erro",
+        "default": "#f83a3a"
+      },
+      {
+        "type": "header",
+        "content": "Cabeçalho"
+      },
+      {
+        "type": "color",
+        "id": "background_rodela_carrinho",
+        "label": "Cor da bolinha do carrinho",
+        "default": "#ffffff"
+      },
+      {
+        "type": "color",
+        "id": "header_background",
+        "label": "Fundo",
+        "default": "#1e316a"
+      },
+      {
+        "type": "color",
+        "id": "header_text_color",
+        "label": "Texto",
+        "default": "#ffffff"
+      },
+      {
+        "type": "header",
+        "content": "Rodapé"
+      },
+      {
+        "type": "color",
+        "id": "footer_background",
+        "label": "Fundo",
+        "default": "#f3f5f6"
+      },
+      {
+        "type": "color",
+        "id": "footer_text_color",
+        "label": "Texto",
+        "default": "#677279"
+      },
+      {
+        "type": "header",
+        "content": "Gaveta/popover"
+      },
+      {
+        "type": "color",
+        "id": "dialog_background",
+        "label": "Fundo do modal/popover",
+        "info": "Escolha uma cor semelhante ao fundo principal.",
+        "default": "#ffffff"
+      },
+      {
+        "type": "header",
+        "content": "Botão primário"
+      },
+      {
+        "type": "color",
+        "id": "primary_button_background",
+        "label": "Fundo",
+        "default": "#00badb"
+      },
+      {
+        "type": "color",
+        "id": "primary_button_text_color",
+        "label": "Texto",
+        "default": "#677279"
+      },
+      {
+        "type": "header",
+        "content": "Botão secundário"
+      },
+      {
+        "type": "color",
+        "id": "secondary_button_background",
+        "label": "Fundo",
+        "default": "#ffffff"
+      },
+      {
+        "type": "color",
+        "id": "secondary_button_text_color",
+        "label": "Texto",
+        "default": "#ffffff"
+      },
+      {
+        "type": "header",
+        "content": "Produto"
+      },
+      {
+        "type": "color",
+        "id": "product_card_background",
+        "label": "Fundo do cartão",
+        "default": "#ffffff"
+      },
+      {
+        "type": "color",
+        "id": "product_card_text_color",
+        "label": "Texto do cartão",
+        "default": "#677279"
+      },
+      {
+        "type": "color",
+        "id": "product_free_shipping",
+        "label": "Frete grátis",
+        "default": "#677279"
+      },
+      {
+        "type": "color",
+        "id": "product_rating_color",
+        "label": "Estrelas da avaliação",
+        "default": "#ffb74a"
+      },
+      {
+        "type": "color",
+        "id": "product_on_sale_accent",
+        "label": "Preço",
+        "default": "#f83a3a"
+      },
+      {
+        "type": "color",
+        "id": "price_compair_card",
+        "label": "Preço de comparação",
+        "default": "#f83a3a"
+      },
+      {
+        "type": "color",
+        "id": "product_badge_desconto",
+        "label": "Fundo do desconto",
+        "default": "#f83a3a"
+      },
+      {
+        "type": "color",
+        "id": "product_badge_desconto_text",
+        "label": "Texto do desconto",
+        "default": "#f83a3a"
+      },
+      {
+        "type": "color",
+        "id": "product_sold_out_badge_background",
+        "label": "Emblema de esgotado",
+        "default": "#000000"
+      },
+      {
+        "type": "color",
+        "id": "product_primary_badge_background",
+        "label": "Emblema personalizado",
+        "default": "#1e316a"
+      }
+    ]
+  },
+  {
+    "name": "Tipografia",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Títulos"
+      },
+      {
+        "type": "font_picker",
+        "id": "heading_font",
+        "label": "Fonte",
+        "info": "Selecionar fontes diferentes pode afetar a velocidade da sua loja online. Saiba mais sobre [fontes do sistema.](https://help.shopify.com/pt/manual/online-store/os/store-speed/improving-speed#fonts)",
+        "default": "helvetica_n4"
+      },
+      {
+        "type": "select",
+        "id": "heading_font_size",
+        "label": "Tamanho do título",
+        "options": [
+          {
+            "value": "small",
+            "label": "Pequeno"
+          },
+          {
+            "value": "medium",
+            "label": "Médio"
+          },
+          {
+            "value": "large",
+            "label": "Grande"
+          }
+        ],
+        "default": "medium"
+      },
+      {
+        "type": "select",
+        "id": "heading_text_transform",
+        "label": "Estilo do título",
+        "options": [
+          {
+            "value": "normal",
+            "label": "Normal"
+          },
+          {
+            "value": "lowercase",
+            "label": "Minúsculas"
+          },
+          {
+            "value": "uppercase",
+            "label": "Maiúsculas"
+          }
+        ],
+        "default": "normal"
+      },
+      {
+        "type": "range",
+        "min": -5,
+        "max": 10,
+        "step": 0.5,
+        "unit": "%",
+        "id": "heading_letter_spacing",
+        "label": "Espaçamento entre letras do título",
+        "default": 0
+      },
+      {
+        "type": "header",
+        "content": "Texto do corpo"
+      },
+      {
+        "type": "font_picker",
+        "id": "text_font",
+        "label": "Fonte",
+        "info": "Selecionar fontes diferentes pode afetar a velocidade da sua loja online. Saiba mais sobre [fontes do sistema.](https://help.shopify.com/pt/manual/online-store/os/store-speed/improving-speed#fonts)",
+        "default": "helvetica_n4"
+      },
+      {
+        "type": "range",
+        "id": "text_font_size_mobile",
+        "label": "Tamanho base (mobile)",
+        "min": 11,
+        "max": 20,
+        "unit": "px",
+        "default": 14
+      },
+      {
+        "type": "range",
+        "id": "text_font_size_desktop",
+        "label": "Tamanho base (tablet e desktop)",
+        "min": 11,
+        "max": 20,
+        "unit": "px",
+        "default": 16
+      },
+      {
+        "type": "range",
+        "min": -5,
+        "max": 10,
+        "step": 0.5,
+        "unit": "%",
+        "id": "text_font_letter_spacing",
+        "label": "Espaçamento entre letras do corpo",
+        "default": 0
+      }
+    ]
+  },
+  {
+    "name": "Pagamento",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Desconto PIX"
+      },
+      {
+        "type": "range",
+        "id": "pix_desconto_valor",
+        "min": 1,
+        "max": 30,
+        "step": 1,
+        "unit": "%",
+        "label": "de desconto",
+        "info": "Percentual de desconto",
+        "default": 12
+      },
+      {
+        "type": "header",
+        "content": "Checkout"
+      },
+      {
+        "type": "select",
+        "id": "payment_mode",
+        "label": "Página de pagamento",
+        "options": [
+          {
+            "value": "shopify",
+            "label": "Shopify"
+          },
+          {
+            "value": "external",
+            "label": "Checkout externo"
+          }
+        ],
+        "default": "shopify"
+      },
+      {
+        "type": "header",
+        "content": "Parcelamento"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_installments",
+        "label": "Mostrar",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "parcelas_parcelamento",
+        "min": 2,
+        "max": 12,
+        "step": 1,
+        "unit": "x",
+        "label": "Parcelas aceitas",
+        "info": "Até quantas parcelas disponíveis",
+        "default": 12
+      },
+      {
+        "type": "range",
+        "id": "modo_parcelamento",
+        "min": 2,
+        "max": 12,
+        "step": 1,
+        "unit": "x",
+        "label": "Modo de exibição parcelamento",
+        "info": "Página do produto e cartão do produto",
+        "default": 12
+      },
+      {
+        "type": "header",
+        "content": "Juros",
+        "info": "Altere o valor respeitando o (.) e com pelo menos uma casa decimal."
+      },
+      {
+        "type": "text",
+        "id": "taxa_segunda_parcela",
+        "label": "2ª Parcela",
+        "default": "5.41"
+      },
+      {
+        "type": "text",
+        "id": "taxa_terceira_parcela",
+        "label": "3ª Parcela",
+        "default": "6.78"
+      },
+      {
+        "type": "text",
+        "id": "taxa_quarta_parcela",
+        "label": "4ª Parcela",
+        "default": "8.25"
+      },
+      {
+        "type": "text",
+        "id": "taxa_quinta_parcela",
+        "label": "5ª Parcela",
+        "default": "9.66"
+      },
+      {
+        "type": "text",
+        "id": "taxa_sexta_parcela",
+        "label": "6ª Parcela",
+        "default": "11.04"
+      },
+      {
+        "type": "text",
+        "id": "taxa_setima_parcela",
+        "label": "7ª Parcela",
+        "default": "12.25"
+      },
+      {
+        "type": "text",
+        "id": "taxa_oitava_parcela",
+        "label": "8ª Parcela",
+        "default": "13.85"
+      },
+      {
+        "type": "text",
+        "id": "taxa_nona_parcela",
+        "label": "9ª Parcela",
+        "default": "15.44"
+      },
+      {
+        "type": "text",
+        "id": "taxa_decima_parcela",
+        "label": "10ª Parcela",
+        "default": "16.59"
+      },
+      {
+        "type": "text",
+        "id": "taxa_decima_primeira_parcela",
+        "label": "11ª Parcela",
+        "default": "18.19"
+      },
+      {
+        "type": "text",
+        "id": "taxa_decima_segunda_parcela",
+        "label": "12ª Parcela",
+        "default": "19.79"
+      },
+      {
+        "type": "range",
+        "id": "semjuros_parcelamento",
+        "min": 2,
+        "max": 12,
+        "step": 1,
+        "unit": "x",
+        "label": "Parcelas sem juros",
+        "default": 12
+      },
+      {
+        "type": "header",
+        "content": "Bandeiras"
+      },
+      {
+        "type": "checkbox",
+        "id": "payments_visa",
+        "default": true,
+        "label": "Visa"
+      },
+      {
+        "type": "checkbox",
+        "id": "payments_mastercard",
+        "default": true,
+        "label": "Mastercard"
+      },
+      {
+        "type": "checkbox",
+        "id": "payments_americanexpress",
+        "default": true,
+        "label": "American Express"
+      },
+      {
+        "type": "checkbox",
+        "id": "payments_dinnersclub",
+        "default": true,
+        "label": "Dinners Club"
+      },
+      {
+        "type": "checkbox",
+        "id": "payments_discovery",
+        "default": true,
+        "label": "Discovery"
+      },
+      {
+        "type": "checkbox",
+        "id": "payments_hipercard",
+        "default": true,
+        "label": "Hipercard"
+      },
+      {
+        "type": "checkbox",
+        "id": "payments_elo",
+        "default": true,
+        "label": "Elo"
+      },
+      {
+        "type": "checkbox",
+        "id": "payments_pix",
+        "default": true,
+        "label": "PIX"
+      },
+      {
+        "type": "checkbox",
+        "id": "payments_boleto",
+        "default": true,
+        "label": "Boleto"
+      }
+    ]
+  },
+  {
+    "name": "Formas de pagamento",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Cartão de crédito",
+        "info": "Configurações de parcelas e juros, você encontrará em 'Pagamentos'."
+      },
+      {
+        "type": "color",
+        "id": "methods_payment_color_sem_juros",
+        "label": "Cor",
+        "default": "#036c67"
+      },
+      {
+        "type": "checkbox",
+        "id": "methods_payment_show_compra_segura",
+        "label": "Mostrar compra segura",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "methods_payment_title_compra_segura",
+        "label": "Título",
+        "default": "Compra segura"
+      },
+      {
+        "type": "textarea",
+        "id": "methods_payment_paragraph_compra_segura",
+        "label": "Conteúdo",
+        "default": "Pagamento 100% protegido por nossa tecnologia de criptografia avançada, garantindo uma experiência segura para você"
+      },
+      {
+        "type": "checkbox",
+        "id": "methods_payment_show_bandeiras_aceitas",
+        "label": "Mostrar bandeiras aceitas",
+        "default": true,
+        "info": "Configurações de bandeiras aceitas, você encontrará em 'Pagamentos'."
+      },
+      {
+        "type": "text",
+        "id": "methods_payment_title_bandeiras_aceitas",
+        "label": "Título",
+        "default": "Bandeiras aceitas"
+      },
+      {
+        "type": "textarea",
+        "id": "methods_payment_paragraph_bandeiras_aceitas",
+        "label": "Conteúdo",
+        "default": "As maiores e melhores bandeiras do Brasil estão aqui. Aceitamos sua bandeira de pagamento"
+      },
+      {
+        "type": "header",
+        "content": "PIX",
+        "info": "Configurações de desconto do PIX, você encontrará em 'Pagamentos'."
+      },
+      {
+        "type": "color",
+        "id": "methods_payment_color_pix",
+        "label": "Cor",
+        "default": "#036c67"
+      },
+      {
+        "type": "text",
+        "id": "methods_payment_title_pix",
+        "label": "Título",
+        "default": "Como funciona?"
+      },
+      {
+        "type": "textarea",
+        "id": "methods_payment_step1_pix",
+        "label": "Etapa 1",
+        "default": "Após finalizar sua compra, o código Pix ficará disponível durante 30 minutos para você pagar no Banco da sua escolha."
+      },
+      {
+        "type": "textarea",
+        "id": "methods_payment_step2_pix",
+        "label": "Etapa 2",
+        "default": "A aprovação do pagamento é imediata. Após aprovado, seu pedido é separado e enviado até sua residência."
+      },
+      {
+        "type": "textarea",
+        "id": "methods_payment_step3_pix",
+        "label": "Etapa 3"
+      },
+      {
+        "type": "header",
+        "content": "Boleto",
+        "info": "Configurações de boleto, você encontrará em 'Pagamentos'. Caso deseje desativar o boleto da sua loja, basta desativar a bandeira 'Boleto' em 'Bandeiras'."
+      },
+      {
+        "type": "text",
+        "id": "methods_payment_title_boleto",
+        "label": "Título",
+        "default": "Como funciona?"
+      },
+      {
+        "type": "textarea",
+        "id": "methods_payment_step1_boleto",
+        "label": "Etapa 1",
+        "default": "Após preencher seus dados pessoais, finalize o pedido e gere o boleto bancário automaticamente."
+      },
+      {
+        "type": "textarea",
+        "id": "methods_payment_step2_boleto",
+        "label": "Etapa 2",
+        "default": "Copie o código para pagar no seu banco digital ou imprima o boleto e pague em uma agência bancária ou lotérica. O pagamento será confirmado em até 1 dia útil."
+      },
+      {
+        "type": "textarea",
+        "id": "methods_payment_step3_boleto",
+        "label": "Etapa 3",
+        "default": "Após a confirmação do pagamento, seu pedido será processado e enviado. Você receberá um e-mail com o código de rastreamento assim que o envio for realizado."
+      }
+    ]
+  },
+  {
+    "name": "Entrega estimada",
+    "settings": [
+      {
+        "type": "number",
+        "id": "delivery_min_days_default",
+        "label": "Dias úteis (mínimo) – padrão",
+        "default": 0
+      },
+      {
+        "type": "number",
+        "id": "delivery_max_days_default",
+        "label": "Dias úteis (máximo) – padrão",
+        "default": 7
+      },
+      {
+        "type": "number",
+        "id": "delivery_handling_days",
+        "label": "Tempo de preparação (dias úteis)",
+        "default": 0
+      },
+      {
+        "type": "textarea",
+        "id": "delivery_holidays_br",
+        "label": "Feriados (YYYY-MM-DD, um por linha)",
+        "default": "2025-01-01\n2025-03-04\n2025-04-18\n2025-04-20\n2025-04-21\n2025-05-01\n2025-06-19\n2025-09-07\n2025-10-12\n2025-11-02\n2025-11-15\n2025-12-25"
+      },
+      {
+        "type": "text",
+        "id": "delivery_info_text",
+        "label": "Texto auxiliar (tooltip)",
+        "default": "Confirme o prazo de entrega antes de finalizar o pedido."
+      }
+    ]
+  },
+  {
+    "name": "Moeda",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Códigos de moeda"
+      },
+      {
+        "type": "paragraph",
+        "content": "Preços totais no carrinho e no checkout sempre mostram códigos de moeda. Exemplo: $1.00 USD."
+      },
+      {
+        "type": "checkbox",
+        "id": "currency_code_enabled",
+        "label": "Mostrar códigos de moeda",
+        "default": false
+      }
+    ]
+  },
+  {
+    "name": "Animação",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Usuários que configuraram suas preferências para minimizar movimentos não essenciais automaticamente experienciarão redução de animações."
+      },
+      {
+        "type": "checkbox",
+        "id": "show_page_transition",
+        "label": "Mostrar transição de página",
+        "info": "Desaparecer e aparecer quando a página muda.",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "zoom_image_on_hover",
+        "label": "Ampliar imagem ao passar o mouse",
+        "info": "Várias imagens são ampliadas ao passar o mouse.",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "reduce_drawer_animation",
+        "label": "Reduzir animação da gaveta",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "reduce_menu_animation",
+        "label": "Reduzir animação do menu do cabeçalho",
+        "default": false
+      },
+      {
+        "type": "select",
+        "id": "heading_apparition",
+        "label": "Aparição do título",
+        "info": "Aparição linha por linha não pode ser usada para títulos com gradiente.",
+        "options": [
+          {
+            "value": "none",
+            "label": "Nenhum"
+          },
+          {
+            "value": "fade",
+            "label": "Desvanecer"
+          },
+          {
+            "value": "split_fade",
+            "label": "Linha por linha, desvanecer"
+          },
+          {
+            "value": "split_clip",
+            "label": "Linha por linha, recortado"
+          },
+          {
+            "value": "split_rotation",
+            "label": "Linha por linha, rotacionado"
+          }
+        ],
+        "default": "split_rotation"
+      }
+    ]
+  },
+  {
+    "name": "Mostruário de cores",
+    "settings": [
+      {
+        "type": "select",
+        "id": "color_swatch_style",
+        "label": "Estilo",
+        "options": [
+          {
+            "value": "square",
+            "label": "Quadrado"
+          },
+          {
+            "value": "rectangle",
+            "label": "Retângulo"
+          },
+          {
+            "value": "round",
+            "label": "Redondo"
+          }
+        ],
+        "default": "round"
+      },
+      {
+        "type": "textarea",
+        "id": "color_swatch_config",
+        "label": "Configuração",
+        "placeholder": "Vermelho:#ff0000\nVerde:#00ff00\nAzul:#0000ff",
+        "info": "Cada regra deve estar em sua própria linha."
+      }
+    ]
+  },
+  {
+    "name": "Cartão do produto",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Layout"
+      },
+      {
+        "type": "select",
+        "id": "product_info_alignment",
+        "label": "Alinhamento das informações do produto",
+        "options": [
+          {
+            "value": "start",
+            "label": "Esquerda"
+          },
+          {
+            "value": "center",
+            "label": "Centro"
+          }
+        ],
+        "default": "start"
+      },
+      {
+        "type": "header",
+        "content": "Imagem"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_secondary_image",
+        "label": "Mostrar imagem secundária ao passar o mouse",
+        "default": true
+      },
+      {
+        "type": "select",
+        "id": "product_image_aspect_ratio",
+        "label": "Tamanho da imagem do produto",
+        "options": [
+          {
+            "value": "natural",
+            "label": "Natural"
+          },
+          {
+            "value": "short",
+            "label": "Curto (4:3)"
+          },
+          {
+            "value": "square",
+            "label": "Quadrado (1:1)"
+          },
+          {
+            "value": "tall",
+            "label": "Alto (2:3)"
+          },
+          {
+            "value": "short_crop",
+            "label": "Curto (4:3) - preencher cartão"
+          },
+          {
+            "value": "square_crop",
+            "label": "Quadrado (1:1) - preencher cartão"
+          },
+          {
+            "value": "tall_crop",
+            "label": "Alto (2:3) - preencher cartão"
+          }
+        ],
+        "default": "natural"
+      },
+      {
+        "type": "select",
+        "id": "product_color_display",
+        "label": "Modo de exibição da cor",
+        "info": "Imagens de variantes são ocultadas em dispositivos móveis e telas pequenas.",
+        "options": [
+          {
+            "value": "hide",
+            "label": "Ocultar"
+          },
+          {
+            "value": "count",
+            "label": "Contar"
+          },
+          {
+            "value": "swatch",
+            "label": "Mostruário"
+          },
+          {
+            "value": "variant",
+            "label": "Imagem da variante"
+          }
+        ],
+        "default": "hide"
+      },
+      {
+        "type": "header",
+        "content": "Desconto"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_discount",
+        "label": "Mostrar desconto",
+        "default": true
+      },
+      {
+        "type": "select",
+        "id": "discount_mode",
+        "label": "Desconto em...",
+        "options": [
+          {
+            "value": "percentage",
+            "label": "Porcentagem"
+          },
+          {
+            "value": "saving",
+            "label": "Economia"
+          }
+        ],
+        "default": "saving"
+      },
+      {
+        "type": "header",
+        "content": "Frete"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_free_shipping",
+        "label": "Mostrar frete grátis",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "free_shipping_text",
+        "label": "Título",
+        "default": "Frete grátis"
+      },
+      {
+        "type": "color",
+        "id": "free_shipping_color",
+        "label": "Cor do título",
+        "default": "#008000"
+      },
+      {
+        "type": "header",
+        "content": "Geral"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_vendor",
+        "label": "Mostrar fornecedor",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "show_quick_buy",
+        "label": "Mostrar compra rápida",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "show_sold_out_badge",
+        "label": "Mostrar emblema de esgotado",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "Carrinho",
+    "settings": [
+      {
+        "type": "select",
+        "id": "cart_type",
+        "label": "Tipo de carrinho",
+        "options": [
+          {
+            "value": "drawer",
+            "label": "Gaveta"
+          },
+          {
+            "value": "popover",
+            "label": "Pop-up de confirmação"
+          },
+          {
+            "value": "page",
+            "label": "Página"
+          },
+          { "value": "vs_drawer", 
+          "label": "VS Drawer" 
+          }
+        ],
+        "default": "popover"
+      },
+      {
+        "type": "select",
+        "id": "cart_icon",
+        "label": "Ícone do carrinho",
+        "options": [
+          {
+            "value": "shopping_basket",
+            "label": "Cesta de compras"
+          },
+          {
+            "value": "tote_bag",
+            "label": "Sacola"
+          },
+          {
+            "value": "shopping_cart",
+            "label": "Carrinho de compras"
+          }
+        ],
+        "default": "shopping_basket"
+      },
+      {
+        "type": "url",
+        "id": "cart_empty_button_link",
+        "label": "Link do botão vazio",
+        "default": "/collections/all"
+      },
+      {
+        "type": "color",
+        "id": "cart_subtotal_color",
+        "label": "Subtotal",
+        "default": "#9A9A9A"
+      },
+      {
+        "type": "header",
+        "content": "Frete grátis"
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_show_free_shipping_threshold",
+        "label": "Frete progressivo",
+        "info": "Frete grátis de acordo com o valor mínimo no carrinho. Configure suas [taxas de envio](/admin/settings/shipping) para combinar com o valor.",
+        "default": true
+      },
+      {
+        "type": "color",
+        "id": "ship_primary_color",
+        "label": "Principal",
+        "default": "#006C67"
+      }
+    ]
+    },
+  {
+    "name": "Mídias sociais",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Contas"
+      },
+      {
+        "type": "url",
+        "id": "social_facebook",
+        "label": "Facebook"
+      },
+      {
+        "type": "url",
+        "id": "social_twitter",
+        "label": "X (anteriormente Twitter)"
+      },
+      {
+        "type": "url",
+        "id": "social_threads",
+        "label": "Threads"
+      },
+      {
+        "type": "url",
+        "id": "social_pinterest",
+        "label": "Pinterest"
+      },
+      {
+        "type": "url",
+        "id": "social_instagram",
+        "label": "Instagram"
+      },
+      {
+        "type": "url",
+        "id": "social_vimeo",
+        "label": "Vimeo"
+      },
+      {
+        "type": "url",
+        "id": "social_whatsapp",
+        "label": "WhatsApp"
+      },
+      {
+        "type": "url",
+        "id": "social_tumblr",
+        "label": "Tumblr"
+      },
+      {
+        "type": "url",
+        "id": "social_youtube",
+        "label": "YouTube"
+      },
+      {
+        "type": "url",
+        "id": "social_tiktok",
+        "label": "TikTok"
+      },
+      {
+        "type": "url",
+        "id": "social_linkedin",
+        "label": "LinkedIn"
+      },
+      {
+        "type": "url",
+        "id": "social_snapchat",
+        "label": "Snapchat"
+      },
+      {
+        "type": "url",
+        "id": "social_fancy",
+        "label": "Fancy"
+      },
+      {
+        "type": "url",
+        "id": "social_wechat",
+        "label": "WeChat"
+      },
+      {
+        "type": "url",
+        "id": "social_reddit",
+        "label": "Reddit"
+      },
+      {
+        "type": "url",
+        "id": "social_line",
+        "label": "LINE"
+      },
+      {
+        "type": "url",
+        "id": "social_spotify",
+        "label": "Spotify"
+      },
+      {
+        "type": "url",
+        "id": "social_21buttons",
+        "label": "21 Botões"
+      }
+    ]
+  },
+  {
+    "name": "Favicon",
+    "settings": [
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "Imagem",
+        "info": "Recomendado 180 x 180px .png"
+      }
+    ]
+  },
+  {
+    "name": "Configurações de frete",
+    "settings": [
+      {
+        "type": "number",
+        "id": "cart_free_shipping_threshold",
+        "label": "Valor mínimo para frete grátis",
+        "info": "Indique o valor na moeda principal da sua loja.",
+        "default": 50
+      },
+      {
+        "type": "header",
+        "content": "Frete 1"
+      },
+      {
+        "type": "checkbox",
+        "id": "active_free_ship",
+        "label": "Ativar frete 1",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "free_ship_name",
+        "label": "Nome do frete",
+        "default": "PAC"
+      },
+      {
+        "type": "textarea",
+        "id": "free_ship_estimate",
+        "label": "Prazo estimado",
+        "default": "8 - 11 dias úteis"
+      },
+      {
+        "type": "number",
+        "id": "price_simulator_ship_1",
+        "label": "Preço do frete (R$)",
+        "default": 10
+      },
+      {
+        "type": "header",
+        "content": "Frete 2"
+      },
+      {
+        "type": "checkbox",
+        "id": "active_paid_ship",
+        "label": "Ativar frete 2",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "name_simulator_ship",
+        "label": "Nome do frete",
+        "default": "Sedex"
+      },
+      {
+        "type": "textarea",
+        "id": "estimate_simulator_ship",
+        "label": "Prazo estimado",
+        "default": "Até 7 dias mais rápido"
+      },
+      {
+        "type": "number",
+        "id": "price_simulator_ship",
+        "label": "Preço do frete (R$)",
+        "default": 29
+      },
+      {
+        "type": "range",
+        "id": "standard_ship",
+        "label": "Frete padrão",
+        "default": 1,
+        "info": "Esse será o frete padrão no carrinho do cliente.",
+        "min": 0,
+        "max": 2
+      }
+    ]
+  },
+  {
+    "name": "Tabela de medidas",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "active_number_tabel",
+        "label": "Ativar medida de calçados",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "active_size_tabel",
+        "label": "Ativar medida de busto, tamanho, cintura e quadril",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "Versiani — Badges",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "vs_badge_show_discount",
+        "label": "Desconto — ativar",
+        "default": true
+      },
+      {
+        "type": "select",
+        "id": "vs_badge_discount_mode",
+        "label": "Modo do desconto",
+        "default": "percentage",
+        "options": [
+          {
+            "value": "percentage",
+            "label": "% (porcentagem)"
+          },
+          {
+            "value": "amount",
+            "label": "R$ (valor)"
+          }
+        ]
+      },
+      {
+        "type": "range",
+        "id": "vs_badge_discount_min_pct",
+        "label": "% mínimo para exibir",
+        "min": 0,
+        "max": 90,
+        "step": 1,
+        "default": 5
+      },
+      {
+        "type": "checkbox",
+        "id": "vs_badge_show_sold_out_badge",
+        "label": "Esgotado — ativar",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "vs_bf_enabled",
+        "label": "Black Friday — ativar",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "vs_bf_label",
+        "label": "Texto (BF)",
+        "default": "BLACK FRIDAY"
+      },
+      {
+        "type": "text",
+        "id": "vs_bf_tag",
+        "label": "Tag gatilho (produto)",
+        "default": "black-friday"
+      },
+      {
+        "type": "text",
+        "id": "vs_bf_collection_handle",
+        "label": "Coleção gatilho (opcional)",
+        "default": "black-friday"
+      },
+      {
+        "type": "color",
+        "id": "vs_bf_bg",
+        "label": "BF — fundo",
+        "default": "#000000"
+      },
+      {
+        "type": "color",
+        "id": "vs_bf_color",
+        "label": "BF — texto",
+        "default": "#FFF24A"
+      },
+      {
+        "type": "color",
+        "id": "vs_bf_border",
+        "label": "BF — borda",
+        "default": "#FFF24A"
+      },
+      {
+        "type": "checkbox",
+        "id": "vs_badge_show_limited",
+        "label": "Limitado — ativar",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "vs_badge_limited_threshold",
+        "label": "Estoque ≤ (somatório variantes)",
+        "min": 1,
+        "max": 50,
+        "step": 1,
+        "default": 5
+      },
+      {
+        "type": "text",
+        "id": "vs_badge_limited_label",
+        "label": "Texto do limitado",
+        "default": "Restam [[qty]]"
+      },
+      {
+        "type": "range",
+        "id": "vs_badges_limit",
+        "label": "Qtd. máx. de badges por cartão",
+        "min": 1,
+        "max": 4,
+        "step": 1,
+        "default": 2
+      },
+      {
+        "type": "text",
+        "id": "vs_badges_priority",
+        "label": "Prioridade (CSV)",
+        "default": "black_friday, discount, limited, sold_out, custom"
+      },
+      {
+        "type": "text",
+        "id": "vs_badges_allowlist",
+        "label": "Allowlist global (CSV)",
+        "default": "(nenhum)"
+      },
+      {
+        "type": "text",
+        "id": "vs_badges_denylist",
+        "label": "Denylist global (CSV)",
+        "default": "(nenhum)"
+      }
+    ]
+  },
+  
+  {
+    "name": "Versiani — Tape (faixa rolante)",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "vs_tape_enabled",
+        "label": "Ativar faixa rolante por desconto",
+        "default": true
+      },
+      {
+        "type": "select",
+        "id": "vs_tape_position",
+        "label": "Posição no card",
+        "default": "top",
+        "options": [
+          {
+            "value": "top",
+            "label": "Topo"
+          },
+          {
+            "value": "bottom",
+            "label": "Base"
+          }
+        ]
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_height",
+        "label": "Altura (px)",
+        "min": 16,
+        "max": 60,
+        "step": 1,
+        "default": 28
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_speed",
+        "label": "Velocidade (s, menor = mais rápido)",
+        "min": 6,
+        "max": 30,
+        "step": 1,
+        "default": 14
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_gap",
+        "label": "Espaço entre rótulos (px)",
+        "min": 8,
+        "max": 80,
+        "step": 2,
+        "default": 28
+      },
+      {
+        "type": "text",
+        "id": "vs_tape_separator",
+        "label": "Separador",
+        "default": "✦"
+      },
+      {
+        "type": "header",
+        "content": "Faixa 1 (≥80%)"
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r1_from",
+        "label": "De (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 80
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r1_to",
+        "label": "Até (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 100
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r1_bg",
+        "label": "Fundo",
+        "default": "#E10600"
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r1_fg",
+        "label": "Texto",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "text",
+        "id": "vs_tape_r1_text",
+        "label": "Texto",
+        "default": "SUPER DESCONTO! [[discount]] OFF"
+      },
+      {
+        "type": "header",
+        "content": "Faixa 2 (60–79%)"
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r2_from",
+        "label": "De (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 60
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r2_to",
+        "label": "Até (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 79
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r2_bg",
+        "label": "Fundo",
+        "default": "#000000"
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r2_fg",
+        "label": "Texto",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "text",
+        "id": "vs_tape_r2_text",
+        "label": "Texto",
+        "default": "BLACK VS [[discount]] OFF"
+      },
+      {
+        "type": "header",
+        "content": "Faixa 3 (40–59%)"
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r3_from",
+        "label": "De (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 40
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r3_to",
+        "label": "Até (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 59
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r3_bg",
+        "label": "Fundo",
+        "default": "#383838"
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r3_fg",
+        "label": "Texto",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "text",
+        "id": "vs_tape_r3_text",
+        "label": "Texto",
+        "default": "ESPECIAL BLACK [[discount]] OFF"
+      },
+      {
+        "type": "header",
+        "content": "Faixa 4 (20–39%)"
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r4_from",
+        "label": "De (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 20
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r4_to",
+        "label": "Até (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 39
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r4_bg",
+        "label": "Fundo",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r4_fg",
+        "label": "Texto",
+        "default": "#111111"
+      },
+      {
+        "type": "text",
+        "id": "vs_tape_r4_text",
+        "label": "Texto",
+        "default": "Black VS [[discount]] OFF"
+      },
+      {
+        "type": "header",
+        "content": "Faixa 5 (1–19%)"
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r5_from",
+        "label": "De (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 1
+      },
+      {
+        "type": "range",
+        "id": "vs_tape_r5_to",
+        "label": "Até (%)",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "default": 19
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r5_bg",
+        "label": "Fundo",
+        "default": "#111111"
+      },
+      {
+        "type": "color",
+        "id": "vs_tape_r5_fg",
+        "label": "Texto",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "text",
+        "id": "vs_tape_r5_text",
+        "label": "Texto",
+        "default": "ESPECIAL BLACK [[discount]] OFF"
+      }
+    ]
+  }
+]

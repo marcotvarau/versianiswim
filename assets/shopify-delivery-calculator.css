@@ -1,0 +1,237 @@
+/**
+ * Estilos para a Calculadora de Prazo de Entrega
+ * Shopify Delivery Calculator CSS
+ */
+
+.delivery-estimate-container {
+  background-color: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.delivery-estimate-container:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.delivery-date {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #28a745;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.delivery-date svg {
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.free-shipping-info {
+  font-size: 12px;
+  color: #28a745;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.shipping-threshold-info {
+  font-size: 12px;
+  color: #6c757d;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+
+.delivery-disclaimer {
+  font-size: 11px;
+  color: #6c757d;
+  font-style: italic;
+  line-height: 1.3;
+}
+
+/* Responsividade para dispositivos móveis */
+@media (max-width: 768px) {
+  .delivery-estimate-container {
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 6px;
+  }
+  
+  .delivery-date {
+    font-size: 13px;
+  }
+  
+  .free-shipping-info,
+  .shipping-threshold-info {
+    font-size: 11px;
+  }
+  
+  .delivery-disclaimer {
+    font-size: 10px;
+  }
+}
+
+/* Variações de tema */
+.delivery-estimate-container.theme-dark {
+  background-color: #2d3748;
+  border-color: #4a5568;
+  color: #e2e8f0;
+}
+
+.delivery-estimate-container.theme-dark .delivery-date {
+  color: #68d391;
+}
+
+.delivery-estimate-container.theme-dark .free-shipping-info {
+  color: #68d391;
+}
+
+.delivery-estimate-container.theme-dark .shipping-threshold-info,
+.delivery-estimate-container.theme-dark .delivery-disclaimer {
+  color: #a0aec0;
+}
+
+/* Estilo minimalista (similar ao Minimal Club) */
+.delivery-estimate-container.minimal {
+  background-color: transparent;
+  border: none;
+  border-top: 1px solid #e9ecef;
+  border-radius: 0;
+  padding: 16px 0;
+  margin: 16px 0 0 0;
+}
+
+.delivery-estimate-container.minimal .delivery-date {
+  color: #333;
+  font-weight: 500;
+}
+
+.delivery-estimate-container.minimal .free-shipping-info {
+  color: #28a745;
+}
+
+/* Animação de entrada */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.delivery-estimate-container {
+  animation: fadeInUp 0.4s ease-out;
+}
+
+/* Ícones personalizados */
+.delivery-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  fill: currentColor;
+}
+
+.shipping-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  fill: currentColor;
+}
+
+/* Estados de loading */
+.delivery-estimate-container.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.delivery-estimate-container.loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid #28a745;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Integração com temas populares do Shopify */
+
+/* Dawn Theme */
+.template-product .delivery-estimate-container {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Debut Theme */
+.product-single .delivery-estimate-container {
+  margin-top: 15px;
+  margin-bottom: 15px;
+}
+
+/* Brooklyn Theme */
+.product-details .delivery-estimate-container {
+  margin-top: 20px;
+}
+
+/* Narrative Theme */
+.product__content .delivery-estimate-container {
+  margin-top: 1.5rem;
+}
+
+/* Supply Theme */
+.product-single__meta .delivery-estimate-container {
+  margin-top: 1rem;
+}
+
+/* Customizações para diferentes posicionamentos */
+.delivery-estimate-inline {
+  display: inline-block;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0 0 0 10px;
+  font-size: 13px;
+}
+
+.delivery-estimate-sidebar {
+  position: sticky;
+  top: 20px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+/* Acessibilidade */
+.delivery-estimate-container:focus-within {
+  outline: 2px solid #28a745;
+  outline-offset: 2px;
+}
+
+/* Print styles */
+@media print {
+  .delivery-estimate-container {
+    background: none !important;
+    border: 1px solid #000 !important;
+    box-shadow: none !important;
+  }
+}
+

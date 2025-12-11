@@ -1,0 +1,496 @@
+{% comment %}
+  Kit Selector para Shopify
+  Arquivo: snippets/kit-selector.liquid
+  Descrição: Seletor de tamanhos para kits de biquíni com controle de estoque
+{% endcomment %}
+
+<style>
+  .kit-selector-container {
+    margin: 20px 0;
+    padding: 20px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #f9f9f9;
+  }
+
+  .kit-selector-title {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 20px;
+    color: #333;
+  }
+
+  .size-selector-group {
+    margin-bottom: 20px;
+  }
+
+  .size-selector-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #555;
+  }
+
+  .size-options {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .size-option {
+    padding: 10px 20px;
+    border: 2px solid #ddd;
+    background: white;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    font-size: 14px;
+    min-width: 50px;
+    text-align: center;
+    position: relative;
+  }
+
+  .size-option:hover:not(.unavailable) {
+    border-color: #ff6b9d;
+    background: #fff5f8;
+  }
+
+  .size-option.selected {
+    border-color: #ff6b9d;
+    background: #ff6b9d;
+    color: white;
+  }
+
+  .size-option.unavailable {
+    background: #f5f5f5;
+    color: #999;
+    cursor: not-allowed;
+    border-color: #e0e0e0;
+    text-decoration: line-through;
+  }
+
+  .size-option .stock-count {
+    font-size: 10px;
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: #28a745;
+    color: white;
+    border-radius: 10px;
+    padding: 2px 6px;
+    font-weight: bold;
+  }
+
+  .size-option.low-stock .stock-count {
+    background: #ffc107;
+  }
+
+  .kit-add-to-cart {
+    background: #ff6b9d;
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 4px;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.3s ease;
+  }
+
+  .kit-add-to-cart:hover {
+    background: #ff5287;
+  }
+
+  .kit-add-to-cart:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+
+  .selection-summary {
+    margin: 15px 0;
+    padding: 10px;
+    background: white;
+    border-radius: 4px;
+    font-size: 14px;
+    color: #666;
+  }
+
+  .error-message {
+    color: #ff3860;
+    font-size: 14px;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255,107,157,.3);
+    border-radius: 50%;
+    border-top-color: #ff6b9d;
+    animation: spin 1s ease-in-out infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+</style>
+
+<div class="kit-selector-container" data-product-id="{{ product.id }}">
+  <div class="kit-selector-title">🌴 Monte seu Kit Praia</div>
+  
+  <div class="size-selector-group">
+    <label class="size-selector-label">{{ product.options[0] }}:</label>
+    <div class="size-options" id="bikini-sizes">
+      <!-- Será preenchido dinamicamente via JavaScript -->
+    </div>
+  </div>
+
+  <div class="size-selector-group">
+    <label class="size-selector-label">{{ product.options[1] }}:</label>
+    <div class="size-options" id="bottom-sizes">
+      <!-- Será preenchido dinamicamente via JavaScript -->
+    </div>
+  </div>
+
+  <div class="selection-summary" id="selection-summary">
+    Carregando tamanhos disponíveis...
+  </div>
+
+  <div class="error-message" id="error-message">
+    Por favor, selecione os tamanhos desejados
+  </div>
+
+  <button class="kit-add-to-cart" id="kit-add-button" disabled>
+    Adicionar Kit ao Carrinho
+  </button>
+</div>
+
+<script>
+// Dados do produto Shopify em formato JSON
+const productData = {{ product | json }};
+const variantsData = {{ product.variants | json }};
+
+// Objeto principal do seletor de kit
+const KitSelector = {
+  selectedBikini: null,
+  selectedBottom: null,
+  variantMap: {},
+  stockMap: {},
+  
+  init: function() {
+    this.buildVariantMap();
+    this.renderSizeOptions();
+    this.attachEventListeners();
+    this.updateSummary();
+  },
+  
+  // Constrói mapa de variantes e estoque
+  buildVariantMap: function() {
+    // Pegar os nomes das opções dinamicamente
+    this.optionNames = productData.options || [];
+    
+    variantsData.forEach(variant => {
+      // Usar option1 e option2 independente dos nomes
+      const key = `${variant.option1}/${variant.option2}`;
+      this.variantMap[key] = {
+        id: variant.id,
+        available: variant.available,
+        inventory: variant.inventory_quantity || 0,
+        price: variant.price
+      };
+      
+      // Mapear estoque por tamanho individual
+      if (!this.stockMap.bikini) this.stockMap.bikini = {};
+      if (!this.stockMap.bottom) this.stockMap.bottom = {};
+      
+      if (!this.stockMap.bikini[variant.option1]) {
+        this.stockMap.bikini[variant.option1] = {
+          available: false,
+          totalStock: 0,
+          combinations: []
+        };
+      }
+      
+      if (!this.stockMap.bottom[variant.option2]) {
+        this.stockMap.bottom[variant.option2] = {
+          available: false,
+          totalStock: 0,
+          combinations: []
+        };
+      }
+      
+      // Atualizar disponibilidade
+      if (variant.available) {
+        this.stockMap.bikini[variant.option1].available = true;
+        this.stockMap.bikini[variant.option1].totalStock += variant.inventory_quantity || 0;
+        this.stockMap.bikini[variant.option1].combinations.push(variant.option2);
+        
+        this.stockMap.bottom[variant.option2].available = true;
+        this.stockMap.bottom[variant.option2].totalStock += variant.inventory_quantity || 0;
+        this.stockMap.bottom[variant.option2].combinations.push(variant.option1);
+      }
+    });
+  },
+  
+  // Renderiza as opções de tamanho baseado no estoque
+  renderSizeOptions: function() {
+    const bikiniContainer = document.getElementById('bikini-sizes');
+    const bottomContainer = document.getElementById('bottom-sizes');
+    
+    // Limpar containers
+    bikiniContainer.innerHTML = '';
+    bottomContainer.innerHTML = '';
+    
+    // Tamanhos possíveis (você pode customizar esta lista)
+    const sizes = ['PP', 'P', 'M', 'G', 'GG', 'XG'];
+    
+    // Renderizar tamanhos de biquíni
+    sizes.forEach(size => {
+      if (this.stockMap.bikini[size]) {
+        const button = this.createSizeButton(size, 'bikini', this.stockMap.bikini[size]);
+        bikiniContainer.appendChild(button);
+      }
+    });
+    
+    // Renderizar tamanhos de calcinha
+    sizes.forEach(size => {
+      if (this.stockMap.bottom[size]) {
+        const button = this.createSizeButton(size, 'bottom', this.stockMap.bottom[size]);
+        bottomContainer.appendChild(button);
+      }
+    });
+  },
+  
+  // Cria botão de tamanho individual
+  createSizeButton: function(size, type, stockInfo) {
+    const button = document.createElement('button');
+    button.className = 'size-option';
+    button.dataset.size = size;
+    button.dataset.type = type;
+    
+    // Adicionar texto do tamanho
+    button.innerHTML = size;
+    
+    // Se não está disponível
+    if (!stockInfo.available) {
+      button.classList.add('unavailable');
+      button.disabled = true;
+    } else if (stockInfo.totalStock > 0 && stockInfo.totalStock <= 3) {
+      // Mostrar indicador de estoque baixo
+      button.classList.add('low-stock');
+      const stockSpan = document.createElement('span');
+      stockSpan.className = 'stock-count';
+      stockSpan.textContent = stockInfo.totalStock;
+      button.appendChild(stockSpan);
+    }
+    
+    return button;
+  },
+  
+  // Atualiza disponibilidade baseado na seleção
+  updateAvailability: function() {
+    // Atualizar botões de biquíni baseado na calcinha selecionada
+    if (this.selectedBottom) {
+      document.querySelectorAll('#bikini-sizes .size-option').forEach(button => {
+        const size = button.dataset.size;
+        const variantKey = `${size}/${this.selectedBottom}`;
+        const variant = this.variantMap[variantKey];
+        
+        if (!variant || !variant.available) {
+          button.classList.add('unavailable');
+          button.disabled = true;
+        } else {
+          button.classList.remove('unavailable');
+          button.disabled = false;
+        }
+      });
+    } else {
+      // Resetar disponibilidade
+      document.querySelectorAll('#bikini-sizes .size-option').forEach(button => {
+        const size = button.dataset.size;
+        if (this.stockMap.bikini[size] && this.stockMap.bikini[size].available) {
+          button.classList.remove('unavailable');
+          button.disabled = false;
+        }
+      });
+    }
+    
+    // Atualizar botões de calcinha baseado no biquíni selecionado
+    if (this.selectedBikini) {
+      document.querySelectorAll('#bottom-sizes .size-option').forEach(button => {
+        const size = button.dataset.size;
+        const variantKey = `${this.selectedBikini}/${size}`;
+        const variant = this.variantMap[variantKey];
+        
+        if (!variant || !variant.available) {
+          button.classList.add('unavailable');
+          button.disabled = true;
+        } else {
+          button.classList.remove('unavailable');
+          button.disabled = false;
+        }
+      });
+    } else {
+      // Resetar disponibilidade
+      document.querySelectorAll('#bottom-sizes .size-option').forEach(button => {
+        const size = button.dataset.size;
+        if (this.stockMap.bottom[size] && this.stockMap.bottom[size].available) {
+          button.classList.remove('unavailable');
+          button.disabled = false;
+        }
+      });
+    }
+  },
+  
+  // Atualiza o resumo da seleção
+  updateSummary: function() {
+    const summaryEl = document.getElementById('selection-summary');
+    const addButton = document.getElementById('kit-add-button');
+    const errorMsg = document.getElementById('error-message');
+    
+    // Pegar nomes das opções dinamicamente
+    const option1Name = this.optionNames[0] || 'Primeira opção';
+    const option2Name = this.optionNames[1] || 'Segunda opção';
+    
+    if (this.selectedBikini && this.selectedBottom) {
+      const variantKey = `${this.selectedBikini}/${this.selectedBottom}`;
+      const variant = this.variantMap[variantKey];
+      
+      if (variant && variant.available) {
+        const price = (variant.price / 100).toLocaleString('pt-BR', {
+          style: 'currency',
+          currency: 'BRL'
+        });
+        summaryEl.innerHTML = `✅ <strong>Kit selecionado:</strong> ${option1Name} ${this.selectedBikini} + ${option2Name} ${this.selectedBottom} - ${price}`;
+        addButton.disabled = false;
+        errorMsg.style.display = 'none';
+      } else {
+        summaryEl.innerHTML = '⚠️ Esta combinação está esgotada. Escolha outros tamanhos.';
+        addButton.disabled = true;
+      }
+    } else if (this.selectedBikini && !this.selectedBottom) {
+      summaryEl.innerHTML = `${option1Name}: ${this.selectedBikini} | ${option2Name}: <em>selecione o tamanho</em>`;
+      addButton.disabled = true;
+    } else if (!this.selectedBikini && this.selectedBottom) {
+      summaryEl.innerHTML = `${option1Name}: <em>selecione o tamanho</em> | ${option2Name}: ${this.selectedBottom}`;
+      addButton.disabled = true;
+    } else {
+      summaryEl.innerHTML = 'Selecione os tamanhos desejados';
+      addButton.disabled = true;
+    }
+  },
+  
+  // Adiciona event listeners
+  attachEventListeners: function() {
+    const self = this;
+    
+    // Delegação de eventos para os botões de tamanho
+    document.addEventListener('click', function(e) {
+      if (e.target.classList.contains('size-option') && !e.target.disabled) {
+        const type = e.target.dataset.type;
+        const size = e.target.dataset.size;
+        
+        // Remover seleção anterior do mesmo tipo
+        document.querySelectorAll(`.size-option[data-type="${type}"]`).forEach(btn => {
+          btn.classList.remove('selected');
+        });
+        
+        // Adicionar seleção ao botão clicado
+        e.target.classList.add('selected');
+        
+        // Atualizar variáveis de seleção
+        if (type === 'bikini') {
+          self.selectedBikini = size;
+        } else {
+          self.selectedBottom = size;
+        }
+        
+        self.updateAvailability();
+        self.updateSummary();
+      }
+    });
+    
+    // Botão de adicionar ao carrinho
+    document.getElementById('kit-add-button').addEventListener('click', function() {
+      self.addToCart();
+    });
+  },
+  
+  // Adiciona ao carrinho
+  addToCart: function() {
+    const errorMsg = document.getElementById('error-message');
+    
+    if (!this.selectedBikini || !this.selectedBottom) {
+      errorMsg.style.display = 'block';
+      return;
+    }
+    
+    const variantKey = `${this.selectedBikini}/${this.selectedBottom}`;
+    const variant = this.variantMap[variantKey];
+    
+    if (!variant || !variant.available) {
+      errorMsg.textContent = 'Esta combinação está esgotada';
+      errorMsg.style.display = 'block';
+      return;
+    }
+    
+    // Mostrar loading
+    const addButton = document.getElementById('kit-add-button');
+    const originalText = addButton.innerHTML;
+    addButton.innerHTML = '<span class="loading-spinner"></span> Adicionando...';
+    addButton.disabled = true;
+    
+    // Adicionar ao carrinho via AJAX API do Shopify
+    const formData = {
+      'items': [{
+        'id': variant.id,
+        'quantity': 1,
+        'properties': {
+          'Kit': `${this.optionNames[0]} + ${this.optionNames[1]}`,
+          [this.optionNames[0]]: this.selectedBikini,
+          [this.optionNames[1]]: this.selectedBottom
+        }
+      }]
+    };
+    
+    fetch('/cart/add.js', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(formData)
+    })
+    .then(response => response.json())
+    .then(data => {
+      // Sucesso - atualizar interface ou redirecionar
+      if (window.Shopify && window.Shopify.theme && window.Shopify.theme.jsCart) {
+        // Se o tema tem carrinho AJAX, atualizar
+        document.dispatchEvent(new CustomEvent('cart:updated', { detail: data }));
+        addButton.innerHTML = '✓ Adicionado!';
+        setTimeout(() => {
+          addButton.innerHTML = originalText;
+          addButton.disabled = false;
+        }, 2000);
+      } else {
+        // Redirecionar para o carrinho
+        window.location.href = '/cart';
+      }
+    })
+    .catch((error) => {
+      console.error('Erro:', error);
+      errorMsg.textContent = 'Erro ao adicionar ao carrinho. Tente novamente.';
+      errorMsg.style.display = 'block';
+      addButton.innerHTML = originalText;
+      addButton.disabled = false;
+    });
+  }
+};
+
+// Inicializar quando o DOM estiver pronto
+document.addEventListener('DOMContentLoaded', function() {
+  KitSelector.init();
+});
+</script>

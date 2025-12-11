@@ -1,0 +1,433 @@
+<!doctype html>
+<html class="no-js" lang="{{ request.locale.iso_code }}" dir="{% render 'direction' %}">
+<head>
+  <script>
+    document.documentElement.classList.remove('no-js');
+    document.documentElement.classList.add('js');
+  </script>
+  {% render 'refresh-datalayer' %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,height=device-height,minimum-scale=1.0">
+  <meta name="theme-color" content="{{ settings.header_background }}">
+
+  <title>
+    {%- if page_title == blank -%}
+      {{- shop.name -}}
+    {%- else -%}
+      {{- page_title -}}{%- if current_page != 1 %} &ndash; {{ 'general.page' | t: page: current_page }}{% endif -%}
+    {%- endif -%}
+  </title>
+
+  {%- if page_description -%}
+    <meta name="description" content="{{ page_description | escape }}">
+  {%- endif -%}
+  <link rel="canonical" href="{{ canonical_url }}">
+
+  {%- if settings.favicon -%}
+    <link rel="shortcut icon" href="{{ settings.favicon | image_url: width: 96 }}">
+    <link rel="apple-touch-icon" href="{{ settings.favicon | image_url: width: 180 }}">
+  {%- endif -%}
+
+  {%- render 'social-meta-tags' -%}
+  {%- render 'microdata-schema' -%}
+  {%- render 'css-variables' -%}
+
+  <link rel="preconnect" href="https://cdn.shopify.com">
+  <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
+  <link rel="dns-prefetch" href="https://productreviews.shopifycdn.com">
+
+  {%- unless settings.heading_font.system? -%}
+    <link rel="preload" href="{{ settings.heading_font | font_url }}" as="font" type="font/woff2" crossorigin>
+  {%- endunless -%}
+  {%- unless settings.text_font.system? -%}
+    <link rel="preload" href="{{ settings.text_font | font_url }}" as="font" type="font/woff2" crossorigin>
+  {%- endunless -%}
+
+  {%- render 'js-variables' -%}
+  {{ content_for_header }}
+
+  
+
+  {{- 'min.css' | asset_url | stylesheet_tag: preload: true -}}
+
+  <script defer id="sizebay-vfr-v4" src="https://static.sizebay.technology/6607/prescript.js"></script>
+
+  <!-- Google Tag Manager -->
+  <script>
+    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+      var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
+      j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-WKXZHRM');
+  </script>
+  <!-- End Google Tag Manager -->
+
+  <!-- Impede scroll horizontal indesejado em desktop -->
+  <style>
+    @media screen and (min-width: 1000px) {
+      html, body { max-width: 100%; overflow-x: hidden !important; }
+      .shopify-section--slideshow, .slideshow__wrapper, .scroll-area, .carousel, .horizontal-scroll { overflow-x: hidden; }
+    }
+  </style>
+
+  <!-- Ajustes Loox + destaque VS Weekend -->
+  <style>
+    .highlight-vs, .highlight-vs > span{ color:#919F40 !important; font-weight:700 !important; transition:color .2s ease; }
+    @media (max-width: 699px){ .loox-float-toggler { font-size: 14px !important; left: 140px !important; } }
+    @media (max-width: 699px){ .loox-float-toggler { right: 300px !important; } }
+  </style>
+  <!-- ✅ FIX: Impede que backdrop-filter da topbar afete botões -->
+
+  <script>
+    (function(){
+      function normPath(u){ try{ var url=new URL(u, location.origin); return url.pathname.replace(/\/+$/,''); }catch(e){ return ''; } }
+      
+      // CORREÇÃO: Throttle para evitar overhead
+      var vsTimeout;
+      function markVS(){
+        document.querySelectorAll('a.header__menu-item, a.menu-drawer__menu-item, a').forEach(function(a){
+          if(a.classList.contains('highlight-vs')) return;
+          var pathOk = normPath(a.href) === '/pages/vs-weekend';
+          var textOk = (a.textContent || '').trim().toLowerCase().includes('vs weekend');
+          if(pathOk || textOk){ a.classList.add('highlight-vs'); }
+        });
+      }
+      
+      document.addEventListener('DOMContentLoaded', markVS);
+      
+      // CORREÇÃO: Throttle de 200ms para reduzir overhead
+      new MutationObserver(function(){
+        clearTimeout(vsTimeout);
+        vsTimeout = setTimeout(markVS, 200);
+      }).observe(document.documentElement, {childList:true, subtree:true});
+    })();
+  </script>
+
+</head>
+
+<body{% if settings.zoom_image_on_hover %} class="zoom-image--enabled"{% endif %}>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript>
+    <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WKXZHRM" height="0" width="0" style="display:none"></iframe>
+  </noscript>
+  <!-- End Google Tag Manager (noscript) -->
+
+  {%- render 'shadow-dom-templates' -%}
+  <a href="#main" class="skip-to-content sr-only">{{ 'general.accessibility.skip_to_content' | t }}</a>
+
+  {%- if request.page_type != 'password' -%}
+    {%- sections 'header-group' -%}
+    {% render 'vs-scroll-topbar' %}
+    {%- sections 'overlay-group' -%}
+    {%- if settings.cart_type == 'popover' -%}
+      <cart-notification-drawer open-from="bottom" class="quick-buy-drawer drawer"></cart-notification-drawer>
+    {%- endif -%}
+  {%- endif -%}
+
+  {%- if request.page_type == 'customers/account' or request.page_type == 'customers/order' or request.page_type == 'customers/addresses' -%}
+    {%- section 'account-banner' -%}
+  {%- endif -%}
+
+  <main role="main" id="main" class="anchor">
+    {{ content_for_layout }}
+    {%- if request.page_type != 'password' -%}{%- sections 'footer-group' -%}{%- endif -%}
+  </main>
+
+  <!-- Libs do tema -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+  <script defer type="module" src="{{ 'sections.js' | asset_url }}"></script>
+  <script defer type="module" src="{{ 'vendor.min.js' | asset_url }}"></script>
+  <script defer type="module" src="{{ 'theme.js' | asset_url }}"></script>
+  <script defer type="module" src="{{ 'tabbed-collections.js' | asset_url }}"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+  <script>feather.replace();</script>
+
+  <!-- Checkout Yampi -->
+  {% capture yampi_snippet_content %}{% include 'YampiSnippet' %}{% endcapture %}
+  {% unless yampi_snippet_content contains 'Liquid error' %}{% include 'YampiSnippet' %}{% endunless %}
+
+ <!-- Nosso drawer -->
+{% if settings.cart_type == 'vs_drawer' %}
+  {% section 'vs-drawer' %}
+{% endif %}
+
+  <script>
+(function(){
+  // Threshold de frete grátis (R$ 399,00 em centavos)
+  window.VersianiCartConfig = Object.assign({ freeShippingThreshold: 39900 }, window.VersianiCartConfig || {});
+
+  // Garante cookie/estado do carrinho em todas as páginas
+  function initCartCookie(){ fetch('/cart.js', { credentials:'same-origin' }).catch(function(){}); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCartCookie);
+  } else { initCartCookie(); }
+
+  function openDrawer(){
+    try { document.dispatchEvent(new CustomEvent('vs:cart:open', { bubbles:true })); } catch(_){}
+    if (window.VersianiCart && typeof window.VersianiCart.open === 'function') {
+      window.VersianiCart.open();
+    }
+  }
+  function refreshDrawer(){
+    if (window.VersianiCart && typeof window.VersianiCart.refresh === 'function') {
+      window.VersianiCart.refresh();
+    }
+    syncHeaderCount();
+  }
+  async function syncHeaderCount(){
+    try {
+      const res = await fetch('/cart.js', { credentials:'same-origin' });
+      const cart = await res.json();
+      document.querySelectorAll('cart-count').forEach(function(el){
+        el.textContent = cart.item_count;
+        el.classList.toggle('opacity-0', cart.item_count === 0);
+      });
+    } catch(e){}
+  }
+
+  // Eventos comuns (tema/app)
+  ['product:added','cart:updated','cart:update','ajaxProduct:added'].forEach(function(ev){
+    document.addEventListener(ev, function(){
+      refreshDrawer();
+      if (ev.indexOf('added') !== -1) openDrawer();
+    });
+  });
+
+  // ❌ REMOVIDO: Listener de submit que causava duplicação
+  // document.addEventListener('submit', function(e){...
+
+  // ✅ MANTIDO: Hook de fetch (mais universal e seguro)
+  (function(){
+    var ORIGIN = location.origin;
+    var ANALYTICS_SKIP = /monorail|shopifysvc|google-analytics|googletagmanager|doubleclick|facebook|fbcdn|tiktok|snap|bing|criteo|hotjar|segment|sentry|datadog|shopifycloud|shopify\.com|myshopify\.com/i;
+
+    function toUrl(input){
+      try{
+        if (typeof input === 'string') return new URL(input, ORIGIN);
+        if (input && input.url) return new URL(input.url, ORIGIN);
+      }catch(e){}
+      return null;
+    }
+    function isSameOrigin(u){ return u && u.origin === ORIGIN; }
+    function isCartPath(u){ return u && u.pathname.indexOf('/cart') === 0; }
+
+    var _fetch = window.fetch;
+    window.fetch = function(input, init){
+      var u = toUrl(input);
+      var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      var p = _fetch.apply(this, arguments);
+
+      var skip =
+        !u ||
+        !isSameOrigin(u) ||
+        !isCartPath(u) ||
+        ANALYTICS_SKIP.test(u.hostname) ||
+        ANALYTICS_SKIP.test(u.pathname) ||
+        method === 'GET' || method === 'HEAD' || method === 'OPTIONS' ||
+        (init && (init.keepalive || init.mode === 'no-cors'));
+
+      if (skip) return p;
+
+      // ✅ CORREÇÃO: Só atualiza o drawer, NÃO adiciona produto novamente
+      p.then(function(resp){
+        if (!resp || !resp.ok) return;
+        
+        // Se foi /cart/add → abre drawer
+        if (/\/cart\/add(\.js)?$/.test(u.pathname)) {
+          openDrawer();
+        }
+        
+        // Sempre atualiza o drawer após mutação do carrinho
+        refreshDrawer();
+        
+      }).catch(function(){});
+      
+      return p;
+    };
+  })();
+
+  // Ícone do header abre o drawer
+  document.addEventListener('click', function(e){
+    const t = e.target && e.target.closest && e.target.closest('#vs-cart-icon');
+    if(!t) return;
+    e.preventDefault();
+    openDrawer();
+  });
+
+  // "Ver Carrinho" → /cart
+  document.addEventListener('click', function(e){
+    const btn = e.target && e.target.closest && e.target.closest('[data-vs-view-cart], .vs-view-cart, a[href="/cart"], a[href="{{ routes.cart_url }}"]');
+    if(!btn) return;
+    if (btn.tagName !== 'A' || !/\/cart$/.test(btn.getAttribute('href')||'')){
+      e.preventDefault();
+      window.location.href = "{{ routes.cart_url }}";
+    }
+  });
+
+  // Sincroniza contador no load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncHeaderCount);
+  } else { syncHeaderCount(); }
+})();
+</script>
+
+  <!-- ========================= -->
+  <!--  UTM CAPTURE + PROPAGATE (ROBUSTO + FALLBACK SOURCE) -->
+  <!-- ========================= -->
+  <script>
+  (function() {
+    const UTM_KEYS = [
+      "utm_source","utm_medium","utm_campaign","utm_content","utm_term","utm_id",
+      "utm_source_platform","utm_campaign_id","gclid","fbclid"
+    ];
+    const ALIASES = {
+      "utm_sourc":"utm_source","utm_soruce":"utm_source","utm_souce":"utm_source",
+      "utm_medum":"utm_medium","utm_camapign":"utm_campaign"
+    };
+    const INTERNAL_KEYS = new Set(["_ab","_fd","_sc","preview_theme_id","pb","_pos","_sid","_r"]);
+
+    const now = Date.now();
+    const qs = new URLSearchParams(location.search.replace(/^\?/, ""));
+    function toLowerParams(sp){
+      const out = new URLSearchParams();
+      sp.forEach((v,k)=>out.set((ALIASES[k]||k).toLowerCase(), v));
+      return out;
+    }
+    const qsl = toLowerParams(qs);
+
+    function getStored(){
+      try { return JSON.parse(localStorage.getItem("utmParams")||"{}"); } catch(e){ return {}; }
+    }
+    function setStored(obj){
+      const str = JSON.stringify(obj);
+      localStorage.setItem("utmParams", str);
+      document.cookie = "utm_params="+encodeURIComponent(str)+"; path=/; max-age="+(60*60*24*30);
+    }
+    function getUtms(){
+      try{
+        const ls = getStored();
+        if (Object.keys(ls).length) return ls;
+        const m = document.cookie.match(/(?:^|;\s*)utm_params=([^;]+)/);
+        if (m) return JSON.parse(decodeURIComponent(m[1]));
+      }catch(e){}
+      return {};
+    }
+
+    function cleanUrl(href){
+      const url = new URL(href, location.origin);
+      const kept = new URLSearchParams();
+      UTM_KEYS.forEach(k=>{ if(url.searchParams.has(k)) kept.set(k, url.searchParams.get(k)); });
+      const q = kept.toString();
+      return url.origin + url.pathname + (q ? ("?" + q) : "");
+    }
+
+    // Captura params desta visita
+    const found = {};
+    UTM_KEYS.forEach(k => { const v = qsl.get(k); if (v) found[k] = v; });
+
+    // Fallback inteligente para utm_source
+    (function ensureSource(){
+      const already = found.utm_source || getStored().utm_source;
+      if (already) return;
+      if (qsl.get("gclid")) { found.utm_source = "google"; return; }
+      if (qsl.get("fbclid")) { found.utm_source = "meta"; return; }
+      try{
+        const ref = document.referrer;
+        if (ref) {
+          const ru = new URL(ref);
+          if (ru.hostname !== location.hostname) {
+            found.utm_source = ru.hostname.replace(/^www\./,'');
+          }
+        }
+      }catch(_){}
+    })();
+
+    // First/last touch
+    const store = getStored();
+    if (!store.landing_page) {
+      store.landing_page = cleanUrl(location.href);
+      store.landing_ts = now;
+    }
+    store.last_touch_page = cleanUrl(location.href);
+    store.last_touch_ts = now;
+
+    const merged = Object.assign({}, store, found);
+    if (!merged.utm_source && store.utm_source) merged.utm_source = store.utm_source;
+    if (Object.keys(merged).length) setStored(merged);
+
+    // Sobe pro carrinho
+    async function setCartAttributes(attrsObj){
+      const payload = { attributes: {} };
+      UTM_KEYS.forEach(k => { if (attrsObj[k]) payload.attributes[k] = String(attrsObj[k]).slice(0,255); });
+      if (merged.landing_page) payload.attributes.landing_page = merged.landing_page.slice(0,255);
+      if (merged.last_touch_page) payload.attributes.last_touch_page = merged.last_touch_page.slice(0,255);
+      try{
+        await fetch("/cart/update.js", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(payload)
+        });
+      }catch(e){ console.warn("Falha ao salvar cart attributes de UTM", e); }
+    }
+    (function syncOnLoad(){ setCartAttributes(getUtms()); })();
+
+    // CORREÇÃO: Throttle para attachCheckoutGuards
+    var checkoutTimeout;
+    function attachCheckoutGuards(root=document){
+      const selectors = [
+        'a[href*="/checkout"]','button[name="checkout"]',
+        '.cart__checkout','.drawer__checkout','[data-checkout-button]','[data-testid*="checkout"]',
+        '[data-yampi-checkout]','a[href*="yampi"]','a[href*="checkout.yampi"]'
+      ];
+      root.querySelectorAll(selectors.join(",")).forEach(el=>{
+        if (el.__utmBound) return;
+        el.__utmBound = true;
+
+        el.addEventListener("click", async function onCheckout(ev){
+          try{
+            ev.preventDefault();
+            const utms = getUtms();
+            await setCartAttributes(utms);
+
+            const rawHref = el.getAttribute("href") || "/checkout";
+            const url = new URL(rawHref, location.origin);
+
+            INTERNAL_KEYS.forEach(k => url.searchParams.delete(k));
+            UTM_KEYS.forEach(k => { url.searchParams.delete(k); if (utms[k]) url.searchParams.set(k, utms[k]); });
+
+            if (merged.landing_page) url.searchParams.set("landing_page", merged.landing_page);
+            if (merged.last_touch_page && merged.last_touch_page !== merged.landing_page) {
+              url.searchParams.set("last_touch_page", merged.last_touch_page);
+            }
+
+            location.href = url.toString();
+          }catch(e){
+            console.warn("Erro ao propagar UTMs antes do checkout", e);
+            el.removeEventListener("click", onCheckout, true);
+            el.click();
+          }
+        }, true);
+      });
+    }
+    
+    attachCheckoutGuards(document);
+    
+    // CORREÇÃO: Throttle de 300ms para reduzir overhead
+    new MutationObserver(function(){
+      clearTimeout(checkoutTimeout);
+      checkoutTimeout = setTimeout(function(){ attachCheckoutGuards(document); }, 300);
+    }).observe(document.documentElement, { childList:true, subtree:true });
+
+    // Debug opcional no GTM
+    try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({event:"utm_capture", utm:getUtms()}); } catch(_){}
+  })();
+  </script>
+  <!-- ========================= -->
+  <!-- /UTM CAPTURE + PROPAGATE -->
+  <!-- ========================= -->
+{{ 'vs-live.js' | asset_url | script_tag }}
+</body>
+</html>

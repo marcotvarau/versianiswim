@@ -1,0 +1,86 @@
+{% comment %}
+	GEMPAGES BUILDER (https://apps.shopify.com/gempages)
+
+	You SHOULD NOT modify source code in this file because
+	It is automatically generated from GEMPAGES BUILDER
+	Try to edit page with the live editor.
+{% endcomment %}
+<!doctype html>
+    <html class="no-js{% if template.name == 'template_name_here' and 'theme.js' | asset_url | script_tag contains 'theme.js' %} script-theme-enabled{% endif %}{% if template.name == 'template_name_here' and 'vendor.min.js' | asset_url | script_tag contains 'vendor.min.js' %} script-vendor-enabled{% endif %}{% if template.name == 'template_name_here' and 'sections.js' | asset_url | script_tag contains 'sections.js' %} script-sections-enabled{% endif %}"
+    lang="{{ request.locale.iso_code }}" dir="{% render 'direction' %}">{% render 'refresh-datalayer' %}
+    <style>
+/* ———————————————— *
+ * Impede scroll horizontal indesejado em desktop
+ * ———————————————— */
+@media screen and (min-width: 1000px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden !important;
+  }
+
+  /* Se você tiver sliders ou banners "full-width" que usem 100vw, esconda o overflow deles também: */
+  .shopify-section--slideshow,
+  .slideshow__wrapper,
+  .scroll-area,
+  .carousel,
+  .horizontal-scroll {
+    overflow-x: hidden;
+  }
+}
+</style>
+
+    
+    <head>
+      {% if template.name == 'product' %}
+      <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      var salePriceTags = document.getElementsByTagName('sale-price');
+    
+      for (var i = 0; i < salePriceTags.length; i++) {
+        var salePriceTag = salePriceTags[i];
+        if (salePriceTag.classList.contains('text-lg')) {
+          salePriceTag.classList.remove('text-lg');
+        }
+        salePriceTag.classList.add('text-ex-lg', 'text-on-sale');
+      }
+    });
+    </script>
+       {%- endif -%}
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1.0,height=device-height,minimum-scale=1.0">
+        <meta name="theme-color" content="{{ settings.header_background }}">
+        <title>{% if page_title == blank -%}{{- shop.name -}}{%- else -%}{{- page_title -}}{%- if current_page != 1 %} &ndash; {{ 'general.page' | t: page: current_page }}{% endif -%}{%- endif %}</title>{%- if page_description -%}
+        <meta name="description" content="{{ page_description | escape }}">{%- endif -%}
+        <link rel="canonical" href="{{ canonical_url }}">{%- if settings.favicon -%}
+        <link rel="shortcut icon" href="{{ settings.favicon | image_url: width: 96 }}">
+        <link rel="apple-touch-icon" href="{{ settings.favicon | image_url: width: 180 }}">{%- endif -%}{%- comment -%}Few prefetch to increase performance on commonly used third-parties{%- endcomment -%}
+          <script>
+        (function () {
+    
+      document.documentElement.style.opacity = '1';
+      document.addEventListener('DOMContentLoaded', checkScripts);
+    })();
+    
+        </script>
+        {%- render 'social-meta-tags' -%}{%- render 'microdata-schema' -%}{%- render 'css-variables' -%}
+        <link rel="preconnect" href="https://cdn.shopify.com">
+        <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
+        <link rel="dns-prefetch" href="https://productreviews.shopifycdn.com">{%- unless settings.heading_font.system? -%}
+        <link rel="preload" href="{{ settings.heading_font | font_url }}" as="font" type="font/woff2" crossorigin>{%- endunless -%}{%- unless settings.text_font.system? -%}
+        <link rel="preload" href="{{ settings.text_font | font_url }}" as="font" type="font/woff2" crossorigin>{%- endunless -%}{%- render 'js-variables' -%}{{ content_for_header }}{{- 'min.css' | asset_url | stylesheet_tag: preload: true -}}
+        
+    
+    </head>
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>  
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+        <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <body>
+<div class="gem-container">
+	{{ content_for_layout }}
+</div><!-- end .gem-container --></body>
+    <!--Botão whatsapp-->
+<a href="https://api.whatsapp.com/send?phone=553121300825&text="><img src="https://host2b.net/download/imagem/whatsapp-icon.png" style="height:50px; position:fixed; bottom:25px; right:25px; z-index:99999;" data-selector="img"></a>
+<!--Botão whatsapp-->.
+    </html>

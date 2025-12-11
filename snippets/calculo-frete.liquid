@@ -1,0 +1,172 @@
+{%- comment -%}
+Calculadora de frete (VS) – compacta
+- Estimativa por faixas de CEP sem backend
+- +1 dia útil de preparação, delay 2s
+- Bloco compacto: menos padding/gaps, fontes menores
+{%- endcomment -%}
+
+<div id="vsw-frete-{{ block.id }}" class="vsw-frete vsw-frete--compact"
+     style="margin-top: {{ block.settings.margin_top | default: '18' }}px; margin-bottom: {{ block.settings.margin_bottom | default: '0' }}px;">
+  <div class="vsw-frete__header">
+    <h3 class="vsw-frete__title">{{ block.settings.title_simulator_ship | default: 'Calcule o frete' }}</h3>
+  </div>
+
+  <div class="vsw-frete__row">
+    <input id="vsw-cep-{{ block.id }}" class="vsw-frete__input" type="text" inputmode="numeric" maxlength="9"
+           placeholder="00000-000" aria-label="CEP">
+    <button id="vsw-btn-{{ block.id }}" class="vsw-frete__btn" type="button">Calcular</button>
+  </div>
+
+  {%- if block.settings.enderecoloja != blank -%}
+  <div class="vsw-frete__store">
+    <span class="vsw-frete__pin" style="color: {{ block.settings.corlocalizacao | default: '#ff6606' }}">📍</span>
+    <span>{{ block.settings.enderecoloja }}</span>
+  </div>
+  {%- endif -%}
+
+  <div id="vsw-frete-out-{{ block.id }}" class="vsw-frete__out" aria-live="polite"></div>
+
+  <p class="vsw-frete__note">Valor e prazo exatos aparecem no carrinho</p>
+</div>
+
+<style>
+  /* container mais enxuto */
+  .vsw-frete { border: 1px solid #eee; border-radius: 8px; padding: 10px; background: #fff; }
+  .vsw-frete__title { margin: 0 0 6px 0; font-size: .9rem; font-weight: 600; }   /* título menor */
+  .vsw-frete__row { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
+
+  /* campos compactos */
+  .vsw-frete__input {
+    width: 130px; height: 36px; padding: .4rem .6rem;
+    border:1px solid #ddd; border-radius:.45rem; font-size:.9rem;
+  }
+  .vsw-frete__btn {
+    height: 36px; padding: .4rem .7rem; font-size:.85rem; line-height:1;
+    border:0; border-radius:.45rem; cursor:pointer; background:#272727; color:#fff;
+  }
+
+  .vsw-frete__store {
+    margin-top:.45rem; border:1px solid #e6e6e6; border-radius:6px;
+    padding:.35rem .5rem; font-size:.8rem; color:#444;
+  }
+  .vsw-frete__pin { margin-right:.35rem; }
+
+  .vsw-frete__out { margin-top:.55rem; font-size:.85rem; }   /* estimativa menor */
+  .vsw-frete__note { margin-top:.35rem; font-size:.7rem; text-decoration: underline; color:#666; }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('vsw-frete-{{ block.id }}');
+  if (!root) return;
+
+  const inp = document.getElementById('vsw-cep-{{ block.id }}');
+  const btn = document.getElementById('vsw-btn-{{ block.id }}');
+  const out = document.getElementById('vsw-frete-out-{{ block.id }}');
+
+  // ===== CONFIG =====
+  const REGION_DAYS = {
+    SE: { min: 2, max: 5 },
+    S:  { min: 3, max: 7 },
+    CO: { min: 4, max: 8 },
+    NE: { min: 4, max: 9 },
+    N:  { min: 6, max: 12 }
+  };
+  const PREP_DAYS = 1; // +1 dia útil de preparação
+
+  // Ajuste/adicione conforme sua operação
+  const OVERRIDES = [
+    { kind:'range', from5:'30100', to5:'31999', min:1, max:2, label:'Capital BH' },
+    // { kind:'uf', ufs:['SP','RJ'], min:1, max:3, label:'Capitais SE' },
+  ];
+
+  // ===== Helpers =====
+  function maskCEP(v){ v = v.replace(/\D/g,'').slice(0,8); return v.length>5 ? v.slice(0,5)+'-'+v.slice(5) : v; }
+  inp.addEventListener('input', () => { inp.value = maskCEP(inp.value); });
+  function isValidCEP(cep){ return /^\d{5}-?\d{3}$/.test(cep); }
+
+  function cepToUF(digits){
+    const n2 = parseInt(digits.slice(0,2), 10);
+    const n3 = parseInt(digits.slice(0,3), 10);
+    if (n2>=1 && n2<=19) return 'SP';
+    if (n2>=20 && n2<=28) return 'RJ';
+    if (n2===29) return 'ES';
+    if (n2>=30 && n2<=39) return 'MG';
+    if (n2>=40 && n2<=48) return 'BA';
+    if (n2===49) return 'SE';
+    if (n2>=50 && n2<=56) return 'PE';
+    if (n2===57) return 'AL';
+    if (n2===58) return 'PB';
+    if (n2===59) return 'RN';
+    if (n2>=60 && n2<=63) return 'CE';
+    if (n2===64) return 'PI';
+    if (n2===65) return 'MA';
+    if (n2>=66 && n2<=68) { if (n3===689) return 'AP'; return 'PA'; }
+    if (n2===69) { if (n3===693) return 'RR'; if (n3===699) return 'AC'; return 'AM'; }
+    if (n2>=70 && n2<=73) return 'DF';
+    if (n2>=74 && n2<=76) return 'GO';
+    if (n2===77) return 'TO';
+    if (n2===78) return 'MT';
+    if (n2===79) return 'MS';
+    if (n2>=80 && n2<=87) return 'PR';
+    if (n2>=88 && n2<=89) return 'SC';
+    if (n2>=90 && n2<=99) return 'RS';
+    return null;
+  }
+  const REGIAO_POR_UF = {
+    'SP':'SE','RJ':'SE','MG':'SE','ES':'SE',
+    'PR':'S','SC':'S','RS':'S',
+    'DF':'CO','GO':'CO','MT':'CO','MS':'CO','TO':'CO',
+    'BA':'NE','SE':'NE','AL':'NE','PE':'NE','PB':'NE','RN':'NE','CE':'NE','PI':'NE','MA':'NE',
+    'PA':'N','AP':'N','AM':'N','RR':'N','RO':'N','AC':'N'
+  };
+  const VALID_UFS = new Set(['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO']);
+  const to5 = s => { const f=String(s||'').replace(/\D/g,'').slice(0,5); return f.length===5?parseInt(f,10):NaN; };
+
+  function findOverride(digits, uf){
+    const c5 = parseInt(digits.slice(0,5),10);
+    for (const r of OVERRIDES) {
+      if (r.kind==='range') {
+        const a = to5(r.from5), b = to5(r.to5);
+        if (!isNaN(a) && !isNaN(b) && a!==0 && b!==0 && c5>=a && c5<=b) return r;
+      }
+    }
+    for (const r of OVERRIDES) {
+      if (r.kind==='uf' && Array.isArray(r.ufs) && r.ufs.some(u => VALID_UFS.has(u)) && r.ufs.includes(uf)) return r;
+    }
+    return null;
+  }
+
+  function addPrepDays(d){ return { min: d.min + PREP_DAYS, max: d.max + PREP_DAYS }; }
+  function renderMessage(days, uf, label){
+    const note = label ? ` (${label})` : '';
+    return `<p><strong>Entrega estimada:</strong> ${days.min} a ${days.max} dias úteis para ${uf}${note}.</p>`;
+  }
+
+  btn.addEventListener('click', async () => {
+    out.textContent = 'Calculando...';
+    try {
+      // delay de 2s para simular cálculo
+      await new Promise(r => setTimeout(r, 2000));
+
+      const raw = inp.value.trim();
+      if (!isValidCEP(raw)) { out.innerHTML = '<p>Digite um CEP válido no formato 00000-000.</p>'; return; }
+      const digits = raw.replace(/\D/g,'');
+      const uf = cepToUF(digits);
+      if (!uf) { out.innerHTML = '<p>Não foi possível identificar a UF deste CEP.</p>'; return; }
+      const reg = REGIAO_POR_UF[uf];
+      const base = REGION_DAYS[reg];
+      if (!base) { out.innerHTML = '<p>Sem regra configurada para esta região.</p>'; return; }
+
+      const ov = findOverride(digits, uf);
+      const daysBase = ov ? { min: ov.min, max: ov.max } : base;
+      const days = addPrepDays(daysBase);
+
+      out.innerHTML = renderMessage(days, uf, ov?.label);
+    } catch (e) {
+      console.error(e);
+      out.innerHTML = '<p>Não foi possível calcular agora. Tente novamente.</p>';
+    }
+  });
+})();
+</script>

@@ -1,0 +1,957 @@
+{% comment %}
+  Versiani — Stories (Produto + Fallback Loja) — v1.3.0
+  • CTA: linka para produto do story (cta_product / product / handles).
+  • Botão do CTA: branco (#fff) c/ texto preto (#000) e z-index acima das tap-zones.
+  • Origem 1: product.metafields.custom.stories (single → stories_list).
+  • Origem 2: shop.metaobjects['stories_list']['videos-home'] (fallback).
+  • Scrollbar oculta; borda 2px cinza-escuro nos thumbs e no player.
+  • Lazy load:
+      - Thumbs usam IntersectionObserver com root = rail (só carrega vídeos visíveis + próximos).
+      - Slides carregam o vídeo apenas quando abrem no viewer.
+  • Oculta stories cujo produto de CTA está sem estoque.
+  • Airtable:
+      - Botão fora (“Envie seu vídeo e participe”) abre popup fora dos stories.
+      - Botão dentro do story (“Envie seu vídeo”) abre embed dentro do frame 9:16.
+{% endcomment %}
+
+{% assign playlist = nil %}
+
+{%- comment -%} 1) Metacampo do produto (só existe em página de produto) {%- endcomment -%}
+{% if product and product.metafields and product.metafields.custom and product.metafields.custom.stories %}
+  {% assign playlist_ref = product.metafields.custom.stories %}
+  {% if playlist_ref and playlist_ref != blank %}
+    {% if playlist_ref.value %}
+      {% assign playlist = playlist_ref.value %}
+    {% else %}
+      {% assign playlist = playlist_ref %}
+    {% endif %}
+  {% endif %}
+{% endif %}
+
+{%- comment -%} 2) Fallback fixo da loja (home) {%- endcomment -%}
+{% if playlist == nil or playlist == blank %}
+  {% assign playlist = shop.metaobjects['stories_list']['videos-home'] %}
+{% endif %}
+
+{%- comment -%} Descobre o campo de lista (vários nomes possíveis) {%- endcomment -%}
+{% assign key = '' %}
+{%- if playlist and playlist.video_entries -%}{% assign key = 'video_entries' %}{% endif %}
+{%- if key == '' and playlist and playlist.entries -%}{% assign key = 'entries' %}{% endif %}
+{%- if key == '' and playlist and playlist.story_video_list -%}{% assign key = 'story_video_list' %}{% endif %}
+{%- if key == '' and playlist and playlist.video_files -%}{% assign key = 'video_files' %}{% endif %}
+{%- if key == '' and playlist and playlist.videos -%}{% assign key = 'videos' %}{% endif %}
+{%- if key == '' and playlist and playlist.story_videos -%}{% assign key = 'story_videos' %}{% endif %}
+{%- if key == '' and playlist and playlist.items -%}{% assign key = 'items' %}{% endif %}
+
+{% assign list = nil %}
+{% if key != '' and playlist %}
+  {% assign list = playlist[key] %}
+{% endif %}
+{% if list and list.value %}{% assign list = list.value %}{% endif %}
+{% if list and list.references %}{% assign list = list.references %}{% endif %}
+
+{%- comment -%} Conta total filtrando só stories válidos {%- endcomment -%}
+{%- assign total = 0 -%}
+{% if list %}
+  {% for raw in list %}
+    {% assign entry = raw %}
+    {% if raw contains 'gid://' %}{% assign entry = raw | metaobject %}{% endif %}
+
+    {%- assign vurl = '' -%}
+    {%- if entry.video and entry.video.sources -%}
+      {%- assign best_source = nil -%}
+      {%- for s in entry.video.sources -%}
+        {%- if s.height and s.height <= 720 and s.format == 'mp4' -%}
+          {%- assign best_source = s -%}{% break %}{% endif -%}
+      {%- endfor -%}
+      {%- if best_source == nil and entry.video.sources.size > 0 -%}
+        {%- assign best_source = entry.video.sources | first -%}
+      {%- endif -%}
+      {%- if best_source -%}{%- assign vurl = best_source.url -%}{%- endif -%}
+    {%- endif -%}
+    {%- if vurl == '' and entry.video -%}{%- assign vurl = entry.video | file_url -%}{% endif -%}
+    {%- if vurl == '' and entry.file -%}
+      {%- if entry.file.url -%}{%- assign vurl = entry.file.url -%}{%- else -%}{%- assign vurl = entry.file | file_url -%}{%- endif -%}
+    {%- endif -%}
+    {%- if vurl == '' and entry.video_url -%}{%- assign vurl = entry.video_url -%}{% endif -%}
+    {%- if vurl == '' -%}{% continue %}{%- endif -%}
+
+    {%- assign story_product = nil -%}
+    {%- assign P = entry.cta_product -%}
+    {%- if P and P.product -%}{% assign story_product = P.product %}{% endif %}
+    {%- if story_product == nil and P and P.value and P.value.product -%}{% assign story_product = P.value.product %}{% endif %}
+    {%- if story_product == nil and P and P.value and P.value.object_type == 'product' -%}{% assign story_product = P.value %}{% endif %}
+    {%- if story_product == nil and P and P.object_type == 'product' -%}{% assign story_product = P %}{% endif %}
+
+    {%- if story_product == nil and entry.product -%}
+      {%- if entry.product.product -%}{% assign story_product = entry.product.product %}{% endif %}
+      {%- if story_product == nil and entry.product.value and entry.product.value.product -%}{% assign story_product = entry.product.value.product %}{% endif %}
+      {%- if story_product == nil and entry.product.value and entry.product.value.object_type == 'product' -%}{% assign story_product = entry.product.value %}{% endif %}
+      {%- if story_product == nil and entry.product.object_type == 'product' -%}{% assign story_product = entry.product %}{% endif %}
+    {%- endif -%}
+    {%- if story_product == nil and entry.cta_handle -%}{%- assign story_product = all_products[entry.cta_handle] -%}{% endif -%}
+    {%- if story_product == nil and entry.product_handle -%}{%- assign story_product = all_products[entry.product_handle] -%}{% endif -%}
+
+    {%- assign cta_url = '' -%}
+    {%- if story_product and story_product.url -%}{%- assign cta_url = story_product.url -%}{% endif -%}
+    {%- if cta_url == '' and entry.cta_handle -%}{%- assign cta_url = routes.root_url | append: '/products/' | append: entry.cta_handle -%}{% endif -%}
+    {%- if cta_url == '' and entry.product_handle -%}{%- assign cta_url = routes.root_url | append: '/products/' | append: entry.product_handle -%}{% endif -%}
+    {%- if cta_url == '' and entry.product and entry.product.url -%}{%- assign cta_url = entry.product.url -%}{% endif -%}
+    {%- if cta_url == '' and entry.product and entry.product.value and entry.product.value.url -%}{%- assign cta_url = entry.product.value.url -%}{% endif -%}
+
+    {%- assign hide_story = false -%}
+    {%- if story_product and story_product != blank and story_product.available == false -%}{%- assign hide_story = true -%}{% endif -%}
+    {%- if cta_url == '' -%}{%- assign hide_story = true -%}{% endif -%}
+    {%- if hide_story -%}{% continue %}{%- endif -%}
+
+    {%- assign total = total | plus: 1 -%}
+  {% endfor %}
+{% endif %}
+
+<section id="vs-stories-{{ section.id }}" class="vs-stories" data-stories>
+  {% if request.design_mode and total == 0 %}
+    <div style="margin:.5rem 0;padding:.75rem 1rem;border:1px dashed #888;border-radius:8px;background:#111;color:#ddd;font:13px/1.45 monospace">
+      Nenhum item encontrado. Preencha o metacampo do produto ou a entrada padrão da loja (<code>stories_list → videos-home</code>).
+    </div>
+  {% endif %}
+
+  {% if total > 0 %}
+
+    <!-- Botão FORA dos stories: abre modal global -->
+    <div class="vs-stories__header">
+      <button type="button" class="vs-stories__upload-btn" data-airtable-open-outside>
+        Envie seu vídeo e participe
+      </button>
+    </div>
+
+    <!-- Rail de thumbs -->
+    <div class="vs-stories__rail" role="list" data-rail>
+      {% assign idx = 0 %}
+      {% for raw in list %}
+        {% assign entry = raw %}
+        {% if raw contains 'gid://' %}{% assign entry = raw | metaobject %}{% endif %}
+
+        {%- assign vurl = '' -%}
+        {%- if entry.video and entry.video.sources -%}
+          {%- assign best_source = nil -%}
+          {%- for s in entry.video.sources -%}
+            {%- if s.height and s.height <= 720 and s.format == 'mp4' -%}
+              {%- assign best_source = s -%}{% break %}{% endif -%}
+          {%- endfor -%}
+          {%- if best_source == nil and entry.video.sources.size > 0 -%}
+            {%- assign best_source = entry.video.sources | first -%}
+          {%- endif -%}
+          {%- if best_source -%}{%- assign vurl = best_source.url -%}{%- endif -%}
+        {%- endif -%}
+        {%- if vurl == '' and entry.video -%}{%- assign vurl = entry.video | file_url -%}{%- endif -%}
+        {%- if vurl == '' and entry.file -%}
+          {%- if entry.file.url -%}{%- assign vurl = entry.file.url -%}{%- else -%}{%- assign vurl = entry.file | file_url -%}{%- endif -%}
+        {%- endif -%}
+        {%- if vurl == '' and entry.video_url -%}{%- assign vurl = entry.video_url -%}{%- endif -%}
+        {%- if vurl == '' -%}{% continue %}{%- endif -%}
+
+        {%- assign story_product = nil -%}
+        {%- assign P = entry.cta_product -%}
+        {%- if P and P.product -%}{% assign story_product = P.product %}{% endif %}
+        {%- if story_product == nil and P and P.value and P.value.product -%}{% assign story_product = P.value.product %}{% endif %}
+        {%- if story_product == nil and P and P.value and P.value.object_type == 'product' -%}{% assign story_product = P.value %}{% endif %}
+        {%- if story_product == nil and P and P.object_type == 'product' -%}{% assign story_product = P %}{% endif %}
+
+        {%- if story_product == nil and entry.product -%}
+          {%- if entry.product.product -%}{% assign story_product = entry.product.product %}{% endif %}
+          {%- if story_product == nil and entry.product.value and entry.product.value.product -%}{% assign story_product = entry.product.value.product %}{% endif %}
+          {%- if story_product == nil and entry.product.value and entry.product.value.object_type == 'product' -%}{% assign story_product = entry.product.value %}{% endif %}
+          {%- if story_product == nil and entry.product.object_type == 'product' -%}{% assign story_product = entry.product %}{% endif %}
+        {%- endif -%}
+        {%- if story_product == nil and entry.cta_handle -%}{%- assign story_product = all_products[entry.cta_handle] -%}{% endif -%}
+        {%- if story_product == nil and entry.product_handle -%}{%- assign story_product = all_products[entry.product_handle] -%}{% endif -%}
+
+        {%- if story_product and story_product != blank and story_product.available == false -%}{% continue %}{% endif %}
+
+        {%- assign cta_url = '' -%}
+        {%- if story_product and story_product.url -%}{%- assign cta_url = story_product.url -%}{% endif -%}
+        {%- if cta_url == '' and entry.cta_handle -%}{%- assign cta_url = routes.root_url | append: '/products/' | append: entry.cta_handle -%}{% endif -%}
+        {%- if cta_url == '' and entry.product_handle -%}{%- assign cta_url = routes.root_url | append: '/products/' | append: entry.product_handle -%}{% endif -%}
+        {%- if cta_url == '' and entry.product and entry.product.url -%}{%- assign cta_url = entry.product.url -%}{% endif -%}
+        {%- if cta_url == '' and entry.product and entry.product.value and entry.product.value.url -%}{%- assign cta_url = entry.product.value.url -%}{% endif -%}
+
+        {%- assign hide_story = false -%}
+        {%- if story_product and story_product != blank and story_product.available == false -%}{%- assign hide_story = true -%}{% endif -%}
+        {%- if cta_url == '' -%}{%- assign hide_story = true -%}{% endif -%}
+        {%- if hide_story -%}{% continue %}{%- endif -%}
+
+        {% if vurl != '' %}
+          <button class="vs-stories__thumb" role="listitem"
+                  data-index="{{ idx }}"
+                  type="button"
+                  aria-label="Abrir vídeo {{ idx | plus: 1 }} de {{ total }}">
+            <video class="vs-stories__thumbvid"
+                   playsinline webkit-playsinline
+                   muted
+                   preload="metadata"
+                   data-src="{{ vurl | escape }}"
+                   data-thumb-end="5"></video>
+          </button>
+          {% assign idx = idx | plus: 1 %}
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Viewer de stories -->
+    <div class="vs-stories__overlay" hidden aria-hidden="true" data-overlay>
+      <div class="vs-stories__frame" data-frame role="dialog" aria-modal="true" aria-label="Stories">
+        <button class="vs-stories__close" type="button" data-close aria-label="Fechar">×</button>
+        <button class="vs-stories__sound" type="button" data-sound aria-label="Ativar/desativar som">🔊</button>
+
+        <div class="vs-stories__progress" aria-hidden="true">
+          {% for i in (1..total) %}<span class="vs-stories__bar"><i></i></span>{% endfor %}
+        </div>
+
+        <div class="vs-stories__tapzones">
+          <div class="vs-stories__tap" data-prev></div>
+          <div class="vs-stories__tap" data-next></div>
+        </div>
+
+        <div class="vs-stories__slides">
+          {% assign idx = 0 %}
+          {% for raw in list %}
+            {% assign entry = raw %}
+            {% if raw contains 'gid://' %}{% assign entry = raw | metaobject %}{% endif %}
+
+            {%- comment -%} VIDEO URL {%- endcomment -%}
+            {%- assign vurl = '' -%}
+            {%- if entry.video and entry.video.sources -%}
+              {%- assign best_source = nil -%}
+              {%- for s in entry.video.sources -%}
+                {%- if s.height and s.height <= 720 and s.format == 'mp4' -%}
+                  {%- assign best_source = s -%}{%- break -%}{% endif -%}
+              {%- endfor -%}
+              {%- if best_source == nil and entry.video.sources.size > 0 -%}
+                {%- assign best_source = entry.video.sources | first -%}
+              {%- endif -%}
+              {%- if best_source -%}{%- assign vurl = best_source.url -%}{%- endif -%}
+            {%- endif -%}
+            {%- if vurl == '' and entry.video -%}{%- assign vurl = entry.video | file_url -%}{% endif -%}
+            {%- if vurl == '' and entry.file -%}
+              {%- if entry.file.url -%}{%- assign vurl = entry.file.url -%}{%- else -%}{%- assign vurl = entry.file | file_url -%}{%- endif -%}
+            {%- endif -%}
+            {%- if vurl == '' and entry.video_url -%}{%- assign vurl = entry.video_url -%}{% endif -%}
+            {%- if vurl == '' -%}{%- continue -%}{% endif -%}
+
+            {%- comment -%} PRODUTO / CTA {%- endcomment -%}
+            {%- assign story_product = nil -%}
+            {%- assign P = entry.cta_product -%}
+            {%- if P and P.product -%}{% assign story_product = P.product %}{% endif %}
+            {%- if story_product == nil and P and P.value and P.value.product -%}{% assign story_product = P.value.product %}{% endif %}
+            {%- if story_product == nil and P and P.value and P.value.object_type == 'product' -%}{% assign story_product = P.value %}{% endif %}
+            {%- if story_product == nil and P and P.object_type == 'product' -%}{% assign story_product = P %}{% endif %}
+
+            {%- if story_product == nil and entry.product -%}
+              {%- if entry.product.product -%}{% assign story_product = entry.product.product %}{% endif %}
+              {%- if story_product == nil and entry.product.value and entry.product.value.product -%}{% assign story_product = entry.product.value.product %}{% endif %}
+              {%- if story_product == nil and entry.product.value and entry.product.value.object_type == 'product' -%}{% assign story_product = entry.product.value %}{% endif %}
+              {%- if story_product == nil and entry.product.object_type == 'product' -%}{% assign story_product = entry.product %}{% endif %}
+            {%- endif -%}
+            {%- if story_product == nil and entry.cta_handle -%}{%- assign story_product = all_products[entry.cta_handle] -%}{% endif -%}
+            {%- if story_product == nil and entry.product_handle -%}{%- assign story_product = all_products[entry.product_handle] -%}{% endif -%}
+
+            {%- assign cta_url = '' -%}
+            {%- if story_product and story_product.url -%}{%- assign cta_url = story_product.url -%}{% endif -%}
+            {%- if cta_url == '' and entry.cta_handle -%}{%- assign cta_url = routes.root_url | append: '/products/' | append: entry.cta_handle -%}{% endif -%}
+            {%- if cta_url == '' and entry.product_handle -%}{%- assign cta_url = routes.root_url | append: '/products/' | append: entry.product_handle -%}{% endif -%}
+            {%- if cta_url == '' and entry.product and entry.product.url -%}{%- assign cta_url = entry.product.url -%}{% endif -%}
+            {%- if cta_url == '' and entry.product and entry.product.value and entry.product.value.url -%}{%- assign cta_url = entry.product.value.url -%}{% endif -%}
+
+            {%- assign hide_story = false -%}
+            {%- if story_product and story_product != blank and story_product.available == false -%}{%- assign hide_story = true -%}{% endif -%}
+            {%- if cta_url == '' -%}{%- assign hide_story = true -%}{% endif -%}
+            {%- if hide_story -%}{% continue %}{% endif -%}
+
+            <figure class="vs-stories__slide" data-slide aria-hidden="true">
+              <video
+                playsinline
+                webkit-playsinline
+                preload="metadata"
+                muted
+                data-src="{{ vurl | escape }}"
+                data-duration="0"></video>
+
+              {% assign cap = entry.caption | to_string | strip %}
+              {% assign cap_down = cap | downcase %}
+              {% if cap != blank and cap_down != 'video home' and cap_down != 'videos home' %}
+                <figcaption class="vs-stories__caption">{{ entry.caption }}</figcaption>
+              {% endif %}
+
+              <div class="vs-stories__cta-row">
+                {%- if cta_url != '' -%}
+                  <a class="vs-stories__cta" href="{{ cta_url }}" data-cta>Ver Produto</a>
+                {%- endif -%}
+
+                <button
+                  type="button"
+                  class="vs-stories__cta vs-stories__cta--airtable"
+                  data-airtable-open-inside>
+                  Envie seu vídeo
+                </button>
+              </div>
+            </figure>
+
+            {% assign idx = idx | plus: 1 %}
+          {% endfor %}
+        </div>
+
+        <!-- Overlay DENTRO do frame (embed dentro do story) -->
+        <div class="vs-stories__airtable-overlay vs-stories__airtable-overlay--inside"
+             hidden
+             data-airtable-overlay-inside>
+          <div class="vs-stories__airtable-dialog vs-stories__airtable-dialog--inside">
+            <button type="button"
+                    class="vs-stories__airtable-close"
+                    data-airtable-close-inside
+                    aria-label="Fechar formulário">&times;</button>
+            <iframe class="airtable-embed"
+                    data-airtable-src="https://airtable.com/embed/apph8qrJXKVa0Heq7/pagyno3bDL1O16bCF/form"
+                    frameborder="0"
+                    width="100%"
+                    height="100%"
+                    style="background: transparent; border: 1px solid #ccc; border-radius: 8px;"></iframe>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Overlay FORA dos stories (modal global) -->
+    <div class="vs-stories__airtable-overlay vs-stories__airtable-overlay--outside"
+         hidden
+         data-airtable-overlay-outside>
+      <div class="vs-stories__airtable-dialog">
+        <button type="button"
+                class="vs-stories__airtable-close"
+                data-airtable-close-outside
+                aria-label="Fechar formulário">&times;</button>
+        <iframe class="airtable-embed"
+                data-airtable-src="https://airtable.com/embed/apph8qrJXKVa0Heq7/pagyno3bDL1O16bCF/form"
+                frameborder="0"
+                width="100%"
+                height="533"
+                style="background: transparent; border: 1px solid #ccc;"></iframe>
+      </div>
+    </div>
+
+  {% endif %}
+</section>
+
+<style>
+/* Header / botão fora */
+#vs-stories-{{ section.id }} .vs-stories__header {
+  margin: 10px 0 6px;
+  display: flex;
+  justify-content: flex-start;
+}
+#vs-stories-{{ section.id }} .vs-stories__header .vs-stories__upload-btn {
+  border-radius: 999px;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #000;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 8px 18px;
+  cursor: pointer;
+  transition: opacity .15s ease, transform .15s ease;
+}
+#vs-stories-{{ section.id }} .vs-stories__header .vs-stories__upload-btn:hover {
+  opacity: .85;
+  transform: translateY(-1px);
+}
+
+#vs-stories-{{ section.id }}{
+  --thumb-w: 116px;
+  --gap: 12px;
+  --corners: 12px;
+  --cta-bg: #fff;
+  --cta-fg: #000;
+  --bar-bg: rgba(255,255,255,.28);
+  --bar-fill: #fff;
+  --border: #2b2b2b;
+  position: relative;
+}
+
+/* Rail com scrollbar oculta */
+#vs-stories-{{ section.id }} .vs-stories__rail{
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--thumb-w);
+  justify-content: flex-start;
+  gap: var(--gap);
+  overflow-x: auto;
+  padding: .5rem 0;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#vs-stories-{{ section.id }} .vs-stories__rail::-webkit-scrollbar{ width:0; height:0; display:none; }
+
+/* Thumbs */
+#vs-stories-{{ section.id }} .vs-stories__thumb{
+  width: var(--thumb-w);
+  aspect-ratio: 9/16;
+  border: 2px solid var(--border);
+  border-radius: var(--corners);
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+#vs-stories-{{ section.id }} .vs-stories__thumbvid{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  background: #000;
+}
+
+/* Overlay viewer */
+#vs-stories-{{ section.id }} .vs-stories__overlay[hidden]{ display:none; }
+#vs-stories-{{ section.id }} .vs-stories__overlay{
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.7);
+  z-index: 9999;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#vs-stories-{{ section.id }} .vs-stories__frame{
+  position: relative;
+  width: min(360px, 100vw - 32px);
+  aspect-ratio: 9/16;
+  border-radius: var(--corners);
+  border: 2px solid var(--border);
+  overflow: hidden;
+  background: #000;
+}
+
+/* Progress */
+#vs-stories-{{ section.id }} .vs-stories__progress{
+  position:absolute;
+  top:8px; left:8px; right:8px;
+  display:flex;
+  gap:4px;
+  pointer-events:none;
+}
+#vs-stories-{{ section.id }} .vs-stories__bar{
+  flex:1;
+  height:3px;
+  border-radius:999px;
+  background:var(--bar-bg);
+  overflow:hidden;
+}
+#vs-stories-{{ section.id }} .vs-stories__bar i{
+  display:block;
+  height:100%;
+  width:0%;
+  background:var(--bar-fill);
+  border-radius:inherit;
+}
+
+#vs-stories-{{ section.id }} .vs-stories__tapzones{
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  bottom:72px; /* deixa a faixa inferior livre pros botões */
+  display:flex;
+}
+
+#vs-stories-{{ section.id }} .vs-stories__tap{
+  flex:1;
+}
+
+/* Slides */
+#vs-stories-{{ section.id }} .vs-stories__slides{
+  width:100%;
+  height:100%;
+  position:relative;
+}
+#vs-stories-{{ section.id }} .vs-stories__slide{
+  position:absolute;
+  inset:0;
+  margin:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  align-items:stretch;
+}
+
+/* tapzones e barra por cima do vídeo */
+#vs-stories-{{ section.id }} .vs-stories__tapzones{
+  z-index:5;
+}
+#vs-stories-{{ section.id }} .vs-stories__progress{
+  z-index:6;
+}
+#vs-stories-{{ section.id }} .vs-stories__caption{ z-index:7; }
+#vs-stories-{{ section.id }} .vs-stories__cta{ z-index:8; }
+
+#vs-stories-{{ section.id }} .vs-stories__close,
+#vs-stories-{{ section.id }} .vs-stories__sound{
+  z-index:20;
+}
+
+/* Vídeo */
+#vs-stories-{{ section.id }} video::-webkit-media-controls,
+#vs-stories-{{ section.id }} video::-webkit-media-controls-enclosure{
+  display:none !important;
+}
+#vs-stories-{{ section.id }} .vs-stories__slide[aria-hidden="true"]{
+  pointer-events:none;
+  visibility:hidden;
+}
+#vs-stories-{{ section.id }} .vs-stories__slide video{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+/* Caption */
+#vs-stories-{{ section.id }} .vs-stories__caption{
+  position:relative;
+  z-index:2;
+  padding:12px 12px 8px;
+  color:#fff;
+  font-size:13px;
+  text-shadow:0 1px 2px rgba(0,0,0,.7);
+}
+
+#vs-stories-{{ section.id }} .vs-stories__cta{
+  position:relative;
+  z-index:3;
+  margin:0; /* o padding vertical já vem da row */
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:7px 10px;
+  border-radius:999px;
+  background:var(--cta-bg);
+  color:var(--cta-fg);
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  text-decoration:none;
+  white-space:nowrap;
+}
+
+
+/* Close + sound */
+#vs-stories-{{ section.id }} .vs-stories__close,
+#vs-stories-{{ section.id }} .vs-stories__sound{
+  position:absolute;
+  top:8px;
+  width:32px;
+  height:32px;
+  border-radius:999px;
+  background:rgba(0,0,0,.55);
+  color:#fff;
+  border:1px solid rgba(255,255,255,.35);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:18px;
+  line-height:1;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+#vs-stories-{{ section.id }} .vs-stories__close{ right:8px; }
+#vs-stories-{{ section.id }} .vs-stories__sound{ right:48px; font-size:16px; }
+#vs-stories-{{ section.id }} .vs-stories__sound.is-on{ background:rgba(0,0,0,.85); }
+
+/* CTA row dentro do slide */
+/* CTA row dentro do slide */
+#vs-stories-{{ section.id }} .vs-stories__cta-row{
+  display:flex;
+  gap:6px;
+  padding:0 12px 16px;
+  justify-content:space-between;
+}
+
+#vs-stories-{{ section.id }} .vs-stories__cta-row .vs-stories__cta{
+  flex:1;
+  min-width:0;
+  text-align:center;
+}
+
+/* botão “Envie seu vídeo” dentro do story */
+#vs-stories-{{ section.id }} .vs-stories__cta--airtable{
+  background:#111;
+  color:#fff;
+  border:1px solid rgba(255,255,255,.4);
+}
+
+
+/* Overlay FORA (full page) */
+#vs-stories-{{ section.id }} .vs-stories__airtable-overlay--outside[hidden]{ display:none; }
+#vs-stories-{{ section.id }} .vs-stories__airtable-overlay--outside{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.7);
+  z-index:9999;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* Overlay DENTRO (só dentro do frame 9:16) */
+#vs-stories-{{ section.id }} .vs-stories__airtable-overlay--inside[hidden]{ display:none; }
+#vs-stories-{{ section.id }} .vs-stories__airtable-overlay--inside{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.7);
+  z-index:30;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* Dialogs Airtable */
+#vs-stories-{{ section.id }} .vs-stories__airtable-dialog{
+  position: relative;
+  width:min(640px, 100vw - 32px);
+  max-height:90vh;
+  background:#111;
+  border-radius:10px;
+  padding:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.6);
+}
+#vs-stories-{{ section.id }} .vs-stories__airtable-dialog--inside{
+  width:90%;
+  height:80%;
+  max-width:none;
+  max-height:none;
+}
+
+/* Close Airtable */
+#vs-stories-{{ section.id }} .vs-stories__airtable-close{
+  position:absolute;
+  top:8px;
+  right:12px;
+  border:none;
+  background:transparent;
+  color:#fff;
+  font-size:24px;
+  cursor:pointer;
+}
+
+/* Responsivo básico */
+@media (max-width: 768px){
+  #vs-stories-{{ section.id }} .vs-stories__frame{
+    width:min(320px, 100vw - 24px);
+  }
+}
+</style>
+
+<script>
+(function(){
+  function init(root){
+    if (!root || root.__storiesReady) return;
+    root.__storiesReady = true;
+
+    const overlay   = root.querySelector('[data-overlay]');
+    const frame     = root.querySelector('[data-frame]');
+    const slides    = Array.from(root.querySelectorAll('[data-slide]'));
+    const bars      = Array.from(root.querySelectorAll('.vs-stories__bar i'));
+    const btnClose  = root.querySelector('[data-close]');
+    const btnSound  = root.querySelector('[data-sound]');
+    const thumbs    = Array.from(root.querySelectorAll('.vs-stories__thumb'));
+    const thumbVids = Array.from(root.querySelectorAll('.vs-stories__thumbvid'));
+    const tapPrev   = root.querySelector('[data-prev]');
+    const tapNext   = root.querySelector('[data-next]');
+    const rail      = root.querySelector('[data-rail]');
+
+    let index = 0;
+    let playing = null;
+    let animId = null;
+    let userPaused = false;
+    let soundOn = false;
+    const inDesignMode = !!window.Shopify && !!window.Shopify.designMode;
+
+    function prepareThumb(v){
+      if (!v || v.dataset.__prepared) return;
+      v.dataset.__prepared = '1';
+      if (!v.src && v.dataset.src){
+        v.src = v.dataset.src;
+        try{ v.load(); }catch(e){}
+      }
+      const onMeta = ()=> {
+        const end = Number(v.dataset.thumbEnd || '5');
+        const target = Math.min(end, (v.duration || end) - 0.01);
+        const onTime = ()=>{
+          if (v.currentTime >= target){
+            v.removeEventListener('timeupdate', onTime);
+            try{ v.pause(); }catch(e){}
+          }
+        };
+        v.__onTime = onTime;
+        v.addEventListener('timeupdate', onTime);
+        try{
+          v.currentTime = Math.min(0.01, (v.duration || 1) / 2);
+          v.play().catch(()=>{});
+        }catch(e){}
+      };
+      v.addEventListener('loadedmetadata', onMeta, { once:true });
+      if (v.readyState >= 1) onMeta();
+    }
+    function startThumb(v){ prepareThumb(v); }
+    function stopThumb(v){
+      if (!v) return;
+      if (v.__onTime) v.removeEventListener('timeupdate', v.__onTime);
+      try{ v.pause(); }catch(e){}
+    }
+
+    const io = ('IntersectionObserver' in window && !inDesignMode && rail)
+      ? new IntersectionObserver((entries)=>{
+          entries.forEach(e=>{
+            const v = e.target;
+            if (!(v instanceof HTMLVideoElement)) return;
+            if (e.isIntersecting) startThumb(v);
+            else stopThumb(v);
+          });
+        }, { root: rail, rootMargin: '50px', threshold: 0.25 })
+      : null;
+
+    if (io){
+      thumbVids.forEach(v=> io.observe(v));
+    } else {
+      thumbVids.forEach(v=> startThumb(v));
+    }
+
+    /* Viewer */
+    function loadVideo(v){
+      if (!v) return;
+      if (!v.src && v.dataset.src){
+        v.src = v.dataset.src;
+        try{ v.load(); }catch(e){}
+      }
+      if (!v.dataset.dur){
+        v.addEventListener('loadedmetadata', ()=>{ v.dataset.dur = v.duration || 0; }, { once:true });
+      }
+    }
+
+    function show(i){
+      if (i < 0 || i >= slides.length) return;
+      index = i;
+      cancelAnimationFrame(animId);
+      if (playing){
+        try{ playing.pause(); }catch(e){}
+        playing = null;
+      }
+
+      slides.forEach((s, k)=>{
+        s.setAttribute('aria-hidden', k === index ? 'false' : 'true');
+      });
+      bars.forEach((b, k)=>{
+        if (k < index) b.style.width = '100%';
+        else if (k === index) b.style.width = '0%';
+        else b.style.width = '0%';
+      });
+
+      const v = slides[index].querySelector('video');
+      if (!v) return;
+      loadVideo(v);
+      v.currentTime = 0;
+      v.muted = !soundOn;
+      v.play().then(()=> tick()).catch(()=>{});
+      playing = v;
+      userPaused = false;
+    }
+
+    function tick(){
+      cancelAnimationFrame(animId);
+      if (!playing) return;
+      const d = Number(playing.dataset.dur || playing.duration || 1) || 1;
+      const p = Math.min(100, (playing.currentTime / d) * 100);
+      if (bars[index]) bars[index].style.width = p + '%';
+      if (playing.ended || p >= 99.5){
+        next();
+        return;
+      }
+      animId = requestAnimationFrame(tick);
+    }
+
+    function stop(){
+      cancelAnimationFrame(animId);
+      if (playing){
+        try{ playing.pause(); }catch(e){}
+        playing = null;
+      }
+    }
+
+    function openViewer(i){
+      if (!overlay) return;
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden','false');
+      document.documentElement.style.overflow = 'hidden';
+      show(i);
+      document.addEventListener('keydown', onKeys);
+    }
+
+    function closeViewer(){
+      if (!overlay) return;
+      stop();
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden','true');
+      document.documentElement.style.overflow = '';
+      document.removeEventListener('keydown', onKeys);
+    }
+
+    function prev(){ show(Math.max(0, index - 1)); }
+    function next(){
+      if (index + 1 < slides.length) show(index + 1);
+      else closeViewer();
+    }
+
+    function onKeys(e){
+      if (e.key === 'Escape') closeViewer();
+      if (e.key === 'ArrowRight') next();
+      if (e.key === 'ArrowLeft') prev();
+    }
+
+    function toggleSound(){
+      soundOn = !soundOn;
+      if (btnSound){
+        btnSound.classList.toggle('is-on', soundOn);
+      }
+      if (playing){
+        playing.muted = !soundOn;
+        if (soundOn){
+          playing.play().then(()=> tick()).catch(()=>{});
+        }
+      }
+    }
+
+    if (tapPrev) tapPrev.addEventListener('click', prev);
+    if (tapNext) tapNext.addEventListener('click', next);
+    if (btnClose) btnClose.addEventListener('click', closeViewer);
+    if (btnSound) btnSound.addEventListener('click', toggleSound);
+
+    thumbs.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const i = Number(btn.dataset.index || '0');
+        openViewer(i);
+      });
+    });
+
+    document.addEventListener('visibilitychange', ()=>{
+      if (!playing) return;
+      if (document.hidden){
+        try{ playing.pause(); }catch(e){}
+      } else {
+        if (!userPaused){
+          playing.play().then(()=> tick()).catch(()=>{});
+        }
+      }
+    });
+
+    /* Airtable popup: FORA e DENTRO, separados */
+    const airtableOverlayOutside = root.querySelector('[data-airtable-overlay-outside]');
+    const airtableOpenOutsideBtns = root.querySelectorAll('[data-airtable-open-outside]');
+    const airtableCloseOutside = root.querySelector('[data-airtable-close-outside]');
+    const airtableIframeOutside = airtableOverlayOutside
+      ? airtableOverlayOutside.querySelector('iframe[data-airtable-src]')
+      : null;
+
+    const airtableOverlayInside = root.querySelector('[data-airtable-overlay-inside]');
+    const airtableOpenInsideBtns = root.querySelectorAll('[data-airtable-open-inside]');
+    const airtableCloseInside = root.querySelector('[data-airtable-close-inside]');
+    const airtableIframeInside = airtableOverlayInside
+      ? airtableOverlayInside.querySelector('iframe[data-airtable-src]')
+      : null;
+
+    function openAirtableOutside(){
+      if (!airtableOverlayOutside) return;
+      airtableOverlayOutside.hidden = false;
+      document.documentElement.style.overflow = 'hidden';
+      if (airtableIframeOutside && !airtableIframeOutside.src){
+        airtableIframeOutside.src = airtableIframeOutside.dataset.airtableSrc || '';
+      }
+    }
+    function closeAirtableOutside(){
+      if (!airtableOverlayOutside) return;
+      airtableOverlayOutside.hidden = true;
+      document.documentElement.style.overflow = '';
+    }
+
+    function openAirtableInside(){
+      if (!airtableOverlayInside) return;
+      airtableOverlayInside.hidden = false;
+      if (airtableIframeInside && !airtableIframeInside.src){
+        airtableIframeInside.src = airtableIframeInside.dataset.airtableSrc || '';
+      }
+    }
+    function closeAirtableInside(){
+      if (!airtableOverlayInside) return;
+      airtableOverlayInside.hidden = true;
+    }
+
+    if (airtableOpenOutsideBtns && airtableOpenOutsideBtns.length){
+      airtableOpenOutsideBtns.forEach(btn => {
+        btn.addEventListener('click', openAirtableOutside);
+      });
+    }
+    if (airtableCloseOutside){
+      airtableCloseOutside.addEventListener('click', closeAirtableOutside);
+    }
+    if (airtableOverlayOutside){
+      airtableOverlayOutside.addEventListener('click', (e)=>{
+        if (e.target === airtableOverlayOutside) closeAirtableOutside();
+      });
+    }
+
+    if (airtableOpenInsideBtns && airtableOpenInsideBtns.length){
+      airtableOpenInsideBtns.forEach(btn => {
+        btn.addEventListener('click', openAirtableInside);
+      });
+    }
+    if (airtableCloseInside){
+      airtableCloseInside.addEventListener('click', closeAirtableInside);
+    }
+    if (airtableOverlayInside){
+      airtableOverlayInside.addEventListener('click', (e)=>{
+        if (e.target === airtableOverlayInside) closeAirtableInside();
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    init(document.querySelector('#vs-stories-{{ section.id }}'));
+  });
+  document.addEventListener('shopify:section:load', function(e){
+    if (e.detail && e.detail.sectionId === '{{ section.id }}'){
+      init(document.querySelector('#vs-stories-{{ section.id }}'));
+    }
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Stories",
+  "tag": "section",
+  "class": "section",
+  "limit": 1,
+  "settings": [],
+  "blocks": [],
+  "presets": [
+    { "name": "Stories" }
+  ]
+}
+{% endschema %}

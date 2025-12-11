@@ -1,0 +1,123 @@
+{% comment %}
+  Section: Entrega estimada (prazo)
+  - Mostra "Chegará até N dias úteis (até DD de mmm)".
+  - Lê metacampos por produto (opcionais):
+      custom.min_shipping_days (integer)
+      custom.max_shipping_days (integer)
+  - Se os metacampos não existirem, usa os settings da própria section.
+{% endcomment %}
+
+<section class="delivery-estimate-section" style="margin:0; padding:0;">
+  {%- liquid
+    assign min_days = product.metafields.custom.min_shipping_days | default: section.settings.min_days_default
+    assign max_days = product.metafields.custom.max_shipping_days | default: section.settings.max_days_default
+    assign handling = section.settings.handling_days | default: 0
+
+    assign holidays_raw = section.settings.holidays | strip
+    assign holidays_lines = holidays_raw | newline_to_br | split: '<br />'
+    assign holidays_json = '[]'
+    if holidays_lines.size > 0 and holidays_lines.first != ''
+      assign holidays_json = '['
+      for h in holidays_lines
+        assign h_clean = h | strip
+        if h_clean != ''
+          assign holidays_json = holidays_json | append: '"' | append: h_clean | append: '"'
+          unless forloop.last
+            assign holidays_json = holidays_json | append: ','
+          endunless
+        endif
+      endfor
+      assign holidays_json = holidays_json | append: ']'
+    endif
+  -%}
+
+  <div class="delivery-estimate"
+       data-min="{{ min_days | plus: handling }}"
+       data-max="{{ max_days | plus: handling }}"
+       data-holidays='{{ holidays_json | escape }}'
+       style="display:block">
+    <div class="delivery-estimate__box" style="background:#f5f5f5;border-radius:12px;padding:14px 16px;">
+      <div class="delivery-estimate__title" style="display:flex;gap:8px;align-items:center;font-weight:600;">
+        <span class="delivery-estimate__dot" aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:#198754;display:inline-block;"></span>
+        <span class="delivery-estimate__text" style="color:#198754;">
+          Chegará <strong>até {{ max_days | plus: handling }}</strong> dias úteis
+          (<span class="delivery-estimate__to">--</span>)
+        </span>
+        {% if section.settings.info_text != blank %}
+          <button class="delivery-estimate__info" type="button" aria-label="Informações" title="{{ section.settings.info_text }}" style="margin-left:auto;border:0;background:transparent;cursor:help;color:#198754;font-weight:700">i</button>
+        {% endif %}
+      </div>
+      {% if section.settings.info_text != blank %}
+        <div class="delivery-estimate__helper" style="margin-top:6px;color:#222;font-weight:400">
+          {{ section.settings.info_text }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- JS inline (carregado uma vez) -->
+  <script>
+  window.__deliveryEstimateLoaded = window.__deliveryEstimateLoaded || (function(){
+    function parseHolidayLines(jsonStr){ try{ return JSON.parse(jsonStr||'[]'); }catch(e){ return []; } }
+    function isHoliday(date, list){ const iso = date.toISOString().slice(0,10); return list.includes(iso); }
+    function isBusinessDay(date, list){ const d = date.getDay(); return d!==0 && d!==6 && !isHoliday(date, list); }
+    function addBusinessDays(startDate, days, list){
+      const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+      let added = 0;
+      while (added < days){
+        d.setDate(d.getDate()+1);
+        if (isBusinessDay(d, list)) added++;
+      }
+      return d;
+    }
+    function fmtPtBR(date){
+      const day = new Intl.DateTimeFormat('pt-BR', { day: 'numeric' }).format(date);
+      const mon = new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(date);
+      return `${day} de ${mon}`;
+    }
+    function renderAll(root){
+      (root||document).querySelectorAll('.delivery-estimate').forEach(el=>{
+        const max = parseInt(el.dataset.max || '0', 10);
+        const holidays = parseHolidayLines(el.dataset.holidays);
+        const today = new Date();
+        // Cutoff opcional: conte pedidos após 14h como D+1
+        // if (today.getHours() >= 14) today.setDate(today.getDate()+1);
+        const dTo = addBusinessDays(today, Math.max(0, max), holidays);
+        const toSpan = el.querySelector('.delivery-estimate__to');
+        if (toSpan) toSpan.textContent = `até ${fmtPtBR(dTo)}`;
+      });
+    }
+    // Inicial
+    if (document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', ()=>renderAll()); }
+    else { renderAll(); }
+    // Suporte a seções dinâmicas no editor
+    document.addEventListener('shopify:section:load', e => renderAll(e.target));
+    document.addEventListener('shopify:section:select', e => renderAll(e.target));
+    return true;
+  })();
+  </script>
+</section>
+
+{% schema %}
+{
+  "name": "Entrega estimada (prazo)",
+  "templates": ["product"],
+  "settings": [
+    { "type": "header", "content": "Cálculo" },
+    { "type": "range", "id": "min_days_default", "min": 0, "max": 30, "step": 1, "label": "Dias úteis (mínimo) – padrão", "default": 0 },
+    { "type": "range", "id": "max_days_default", "min": 1, "max": 30, "step": 1, "label": "Dias úteis (máximo) – padrão", "default": 7 },
+    { "type": "range", "id": "handling_days", "min": 0, "max": 10, "step": 1, "label": "Tempo de preparação (dias úteis)", "default": 0 },
+    {
+      "type": "textarea",
+      "id": "holidays",
+      "label": "Feriados (YYYY-MM-DD, um por linha)",
+      "default": "2025-01-01\n2025-03-04\n2025-04-18\n2025-04-21\n2025-05-01\n2025-06-19\n2025-09-07\n2025-10-12\n2025-11-02\n2025-11-15\n2025-12-25"
+    },
+    { "type": "header", "content": "Texto" },
+    { "type": "text", "id": "info_text", "label": "Texto auxiliar (tooltip)", "default": "Confirme o prazo de entrega antes de finalizar o pedido." }
+  ],
+  "presets": [
+    { "name": "Entrega estimada (prazo)" }
+  ]
+}
+{% endschema %}

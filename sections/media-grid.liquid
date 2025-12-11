@@ -1,0 +1,340 @@
+{%- render 'section-spacing-collapsing' -%}
+<style>
+  #shopify-section-{{ section.id }} {
+    --media-grid-row-height: {{ section.settings.mobile_row_height }}px;
+
+    /* Zera arredondamentos globais do tema na seção */
+    --section-border-radius: 0 !important;
+    --rounded-frame: 0 !important;
+    --radius: 0 !important;
+
+    margin: 0 !important;
+    overflow-x: clip; /* evita 1px de scroll lateral */
+  }
+
+  @media screen and (min-width: 700px) {
+    #shopify-section-{{ section.id }} {
+      --media-grid-row-height: {{ section.settings.desktop_row_height }}px;
+    }
+  }
+
+  /* === Full-bleed: ocupa 100% da largura do dispositivo === */
+  {%- if section.settings.full_width -%}
+  #shopify-section-{{ section.id }} .vs-fullbleed {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  #shopify-section-{{ section.id }} .vs-fullbleed .media-grid {
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw); /* cola nas bordas da viewport */
+    margin-right: calc(50% - 50vw);
+  }
+  {%- endif -%}
+
+  /* === Grade sem gaps entre blocos === */
+  #shopify-section-{{ section.id }} .media-grid {
+    --media-grid-gap: 0;
+    --media-grid-column-gap: 0;
+    --media-grid-row-gap: 0;
+    gap: 0 !important;
+    grid-gap: 0 !important;
+    row-gap: 0 !important;
+    column-gap: 0 !important;
+  }
+
+  /* Remove sombras/margens dos itens */
+  #shopify-section-{{ section.id }} .media-grid__item {
+    margin: 0 !important;
+    box-shadow: none !important;
+    display: block;
+  }
+
+  /* Sem arredondamento em imagens/vídeos (junção perfeita entre blocos) */
+  #shopify-section-{{ section.id }} .content-over-media,
+  #shopify-section-{{ section.id }} .content-over-media__media,
+  #shopify-section-{{ section.id }} .zoom-image,
+  #shopify-section-{{ section.id }} img,
+  #shopify-section-{{ section.id }} video,
+  #shopify-section-{{ section.id }} iframe {
+    border-radius: 0 !important;
+  }
+
+  /* Cobertura total (evita filetes entre itens) */
+  #shopify-section-{{ section.id }} .content-over-media__media,
+  #shopify-section-{{ section.id }} .zoom-image,
+  #shopify-section-{{ section.id }} video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* === CTA slim — fonte nativa do tema, sem negrito, arredondamento sutil === */
+  #shopify-section-{{ section.id }} .btn-slim{
+    display: inline-flex;
+    align-items: center;
+    width: auto;                 /* ajusta à largura do texto */
+    padding: .38em .72em;        /* compacto e “colado” ao conteúdo */
+    line-height: 1.1;
+
+    /* tipografia nativa do tema */
+    font-family: inherit !important;
+    font-size: inherit !important;
+    font-weight: 400 !important; /* sem negrito */
+    font-style: normal !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+
+    /* visual */
+    border-radius: 4px !important;    /* arredondamento bem sutil */
+    border: 0;
+    background-color: var(--btn-bg, currentColor);
+    color: var(--btn-color, #fff);
+    box-shadow: none;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #shopify-section-{{ section.id }} .prose .btn-slim { margin-top: .5rem; }
+  #shopify-section-{{ section.id }} .btn-slim:focus{
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255,255,255,.2) inset;
+  }
+
+  /* Overlays e espaçamentos por bloco */
+  {%- for block in section.blocks -%}
+    #media-grid-{{ block.id }} {
+      --content-over-media-overlay: {{ block.settings.overlay_color.rgb }} / {{ block.settings.overlay_opacity | divided_by: 100.0 }};
+      {%- if block.settings.heading_tag == 'h5' or block.settings.heading_tag == 'h6' -%}
+        --content-over-media-gap: 1rem;
+      {%- endif -%}
+    }
+    {%- if block.settings.heading_tag == 'h5' or block.settings.heading_tag == 'h6' -%}
+      @media screen and (min-width: 740px) {
+        #media-grid-{{ block.id }} {
+          --content-over-media-gap: 1.5rem;
+        }
+      }
+    {%- endif -%}
+  {%- endfor -%}
+</style>
+
+<div class="vs-fullbleed" {% render 'section-properties', narrow: section.settings.reduce_width, full_width: section.settings.full_width %}>
+  <media-grid class="media-grid">
+    {%- for block in section.blocks -%}
+      <a
+        {% if block.settings.link_url != blank %}
+          href="{{ block.settings.link_url }}"
+        {% endif %}
+        class="media-grid__item group"
+        reveal-js
+        style="--media-grid-column-span: {{ block.settings.desktop_column_span }}; --media-grid-row-span: {{ block.settings.desktop_row_span }}"
+        {{ block.shopify_attributes }}
+      >
+        <div
+          id="media-grid-{{ block.id }}"
+          {% render 'surface',
+            class: 'content-over-media',
+            background: block.settings.background,
+            background_gradient: block.settings.background_gradient,
+            text_color: block.settings.text_color
+          %}
+        >
+          {%- case block.type -%}
+            {%- when 'image' -%}
+              {%- if block.settings.image -%}
+                {%- capture sizes -%}(max-width: 699px) 100vw, min({{ 390 | times: block.settings.desktop_column_span }}px, {{ 25 | times: block.settings.desktop_column_span }}vw){%- endcapture -%}
+                {{-
+                  block.settings.image
+                  | image_url: width: block.settings.image.width
+                  | image_tag:
+                    loading: 'lazy',
+                    sizes: sizes,
+                    widths: '200,300,400,500,600,700,800,1000,1200,1400,1600,1800,2000,2200,2400',
+                    class: 'content-over-media__media zoom-image'
+                -}}
+              {%- endif -%}
+            {%- when 'video' -%}
+              {%- if block.settings.video -%}
+                <video-media autoplay style="--aspect-ratio: auto">
+                  {%- if block.settings.show_video_controls -%}
+                    {%- assign loop_video = false -%}
+                  {%- else -%}
+                    {%- assign loop_video = true -%}
+                  {%- endif -%}
+                  {{-
+                    block.settings.video
+                    | video_tag:
+                      playsinline: true,
+                      muted: true,
+                      loop: loop_video,
+                      controls: block.settings.show_video_controls,
+                      preload: 'metadata',
+                      class: 'object-fill'
+                  -}}
+                </video-media>
+              {%- else -%}
+                <video-media host="{{ block.settings.external_video_url.type }}" autoplay style="--aspect-ratio: auto">
+                  <template>
+                    {%- if block.settings.external_video_url.type == 'youtube' -%}
+                      <iframe
+                        src="https://www.youtube.com/embed/{{ block.settings.external_video_url.id }}?playsinline=1&autoplay=1&controls=0&mute=1&loop=1&playlist={{ block.settings.external_video_url.id }}&enablejsapi=1&rel=0&modestbranding=1&origin={{ 'https://' | append: request.host | url_encode }}"
+                        allow="autoplay; encrypted-media"
+                        allowfullscreen="allowfullscreen"
+                      ></iframe>
+                    {%- elsif block.settings.external_video_url.type == 'vimeo' -%}
+                      <iframe
+                        src="https://player.vimeo.com/video/{{ block.settings.external_video_url.id }}?autoplay=1&autopause=1&background=1&loop=1&muted=1&transparent=0&responsive=1&portrait=0&title=0&byline=0&color={{ settings.text_color | remove_first: '#' }}"
+                        allow="autoplay; encrypted-media;"
+                        allowfullscreen="allowfullscreen"
+                      ></iframe>
+                    {%- endif -%}
+                  </template>
+                </video-media>
+              {%- endif -%}
+          {%- endcase -%}
+
+          {%- if block.settings.title != blank or block.settings.link_text != blank -%}
+            <div class="{{ block.settings.mobile_text_position }} {{ block.settings.desktop_text_position }}">
+              <div class="prose">
+                {%- if block.settings.title != blank -%}
+                  <p class="{{ block.settings.heading_tag }}">
+                    {% render 'styled-text', content: block.settings.title, gradient: block.settings.text_gradient %}
+                  </p>
+                {%- endif -%}
+                {%- if block.settings.link_text != blank -%}
+                  <!-- Cores isoladas por bloco no style inline (sem “vazamento”) -->
+                  <span
+                    class="btn-slim"
+                    role="button"
+                    style="--btn-bg: {{ block.settings.button_background }}; --btn-color: {{ block.settings.button_text_color }};"
+                  >
+                    {{ block.settings.link_text }}
+                  </span>
+                {%- endif -%}
+              </div>
+            </div>
+          {%- endif -%}
+        </div>
+      </a>
+    {%- endfor -%}
+  </media-grid>
+</div>
+
+{% schema %}
+{
+  "name": "Grade de imagens",
+  "class": "shopify-section--media-grid",
+  "tag": "section",
+  "disabled_on": {
+    "templates": ["password"],
+    "groups": ["header", "custom.overlay"]
+  },
+  "max_blocks": 15,
+  "blocks": [
+    {
+      "type": "image",
+      "name": "Imagem",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagem",
+          "info": "1000 x 1500px .jpg recomendado (retrato) ou 1500 x 1500px .jpg recomendado (quadrado)"
+        },
+        { "type": "text", "id": "title", "label": "Título", "default": "Promova seus produtos" },
+        {
+          "type": "select",
+          "id": "heading_tag",
+          "label": "Tamanho do título",
+          "options": [
+            { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" },
+            { "value": "h3", "label": "H3" }, { "value": "h4", "label": "H4" },
+            { "value": "h5", "label": "H5" }, { "value": "h6", "label": "H6" }
+          ],
+          "default": "h4"
+        },
+        { "type": "url", "id": "link_url", "label": "URL do Link" },
+        { "type": "text", "id": "link_text", "label": "Texto do link" },
+
+        { "type": "header", "content": "Móvel" },
+        {
+          "type": "select",
+          "id": "mobile_text_position",
+          "label": "Posição do conteúdo",
+          "options": [
+            { "value": "place-self-start text-start", "label": "Topo esquerda" },
+            { "value": "place-self-start-center text-center", "label": "Topo centro" },
+            { "value": "place-self-start-end text-end", "label": "Topo direita" },
+            { "value": "place-self-center-start text-start", "label": "Centro esquerda" },
+            { "value": "place-self-center text-center", "label": "Centro centro" },
+            { "value": "place-self-center-end text-end", "label": "Centro direita" },
+            { "value": "place-self-end-start text-start", "label": "Baixo esquerda" },
+            { "value": "place-self-end-center text-center", "label": "Baixo centro" },
+            { "value": "place-self-end text-end", "label": "Baixo direita" }
+          ],
+          "default": "place-self-center text-center"
+        },
+
+        { "type": "header", "content": "Desktop", "info": "Ao usar um bloco 1x1, recomendamos não usar texto sobre a mídia." },
+        { "type": "range", "id": "desktop_column_span", "label": "Coluna", "min": 1, "max": 4, "default": 2 },
+        { "type": "range", "id": "desktop_row_span", "label": "Linha", "min": 1, "max": 3, "default": 2 },
+        {
+          "type": "select",
+          "id": "desktop_text_position",
+          "label": "Posição do conteúdo",
+          "options": [
+            { "value": "sm:place-self-start sm:text-start", "label": "Topo esquerda" },
+            { "value": "sm:place-self-start-center sm:text-center", "label": "Topo centro" },
+            { "value": "sm:place-self-start-end sm:text-end", "label": "Topo direita" },
+            { "value": "sm:place-self-center-start sm:text-start", "label": "Centro esquerda" },
+            { "value": "sm:place-self-center sm:text-center", "label": "Centro centro" },
+            { "value": "sm:place-self-center-end sm:text-end", "label": "Centro direita" },
+            { "value": "sm:place-self-end-start sm:text-start", "label": "Baixo esquerda" },
+            { "value": "sm:place-self-end-center sm:text-center", "label": "Baixo centro" },
+            { "value": "sm:place-self-end sm:text-end", "label": "Baixo direita" }
+          ],
+          "default": "sm:place-self-center sm:text-center"
+        },
+
+        { "type": "header", "content": "Cores", "info": "Gradiente substitui cores sólidas quando configurado. Fundo é ignorado quando imagem é usada." },
+        { "type": "color", "id": "background", "label": "Fundo", "default": "#000000" },
+        { "type": "color_background", "id": "background_gradient", "label": "Gradiente de fundo" },
+        { "type": "color", "id": "text_color", "label": "Texto", "default": "#ffffff" },
+        { "type": "color_background", "id": "text_gradient", "label": "Gradiente do texto" },
+
+        /* Cores do CTA — isoladas por-bloco via style inline no .btn-slim */
+        { "type": "color", "id": "button_background", "label": "Fundo do botão", "default": "#000000" },
+        { "type": "color", "id": "button_text_color", "label": "Texto do botão", "default": "#ffffff" },
+
+        { "type": "color", "id": "overlay_color", "label": "Sobreposição", "default": "#000000" },
+        { "type": "range", "id": "overlay_opacity", "label": "Opacidade da sobreposição", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 0 }
+      ]
+    }
+  ],
+  "settings": [
+    { "type": "checkbox", "id": "full_width", "label": "Largura total (full-bleed)", "default": true },
+    { "type": "checkbox", "id": "reduce_width", "label": "Reduzir largura em telas grandes", "default": false },
+
+    { "type": "header", "content": "Altura da linha", "info": "Defina a altura de uma única linha, a partir da qual a grade é criada dinamicamente." },
+    { "type": "range", "id": "desktop_row_height", "label": "Altura da linha no desktop", "min": 150, "max": 400, "step": 10, "unit": "px", "default": 290 },
+    { "type": "range", "id": "mobile_row_height", "label": "Altura da linha no móvel", "min": 120, "max": 260, "step": 10, "unit": "px", "default": 150 },
+
+    { "type": "header", "content": "Cores", "info": "Gradiente substitui cores sólidas quando configurado." },
+    { "type": "color", "id": "background", "label": "Fundo" },
+    { "type": "color_background", "id": "background_gradient", "label": "Gradiente de fundo" }
+  ],
+  "presets": [
+    {
+      "name": "Grade de imagens",
+      "blocks": [
+        { "type": "image", "settings": { "desktop_column_span": 2, "desktop_row_span": 1 } },
+        { "type": "image", "settings": { "desktop_column_span": 2, "desktop_row_span": 2 } },
+        { "type": "image", "settings": { "desktop_column_span": 2, "desktop_row_span": 1 } }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,441 @@
+{%- assign show_rating = show_rating | default: settings.show_product_rating, allow_false: true -%}
+{%- assign show_vendor = show_vendor | default: settings.show_vendor, allow_false: true -%}
+{%- assign show_quick_buy = show_quick_buy | default: settings.show_quick_buy, allow_false: true -%}
+{%- assign show_secondary_image = show_secondary_image | default: settings.show_secondary_image, allow_false: true -%}
+{%- assign text_alignment = text_alignment | default: settings.product_info_alignment -%}
+{%- if stacked and section.settings.products_per_row_mobile == '2' -%}
+  {%- assign mobile_reduced = true -%}
+{%- endif -%}
+{%- assign section_background = section.settings.background_gradient
+  | default: section.settings.background
+  | default: settings.background
+-%}
+{%- assign card_background = background | default: settings.product_card_background -%}
+{%- assign card_text_color = text_color | default: settings.product_card_text_color -%}
+{%- if section_background != 'rgba(0,0,0,0)'
+  and card_background != 'rgba(0,0,0,0)'
+  and section_background != card_background
+-%}
+  {%- assign card_class = 'product-card ' -%}
+{%- else -%}
+  {%- assign card_class = 'product-card product-card--blends ' -%}
+{%- endif -%}
+{%- if show_secondary_image and product.media.size > 1 -%}
+  {%- assign card_class = card_class | append: 'product-card--show-secondary-media' -%}
+{%- endif -%}
+
+{%- comment -%} ===== Versiani: config do cupom no card ===== {%- endcomment -%}
+{%- assign vs_coupon_code = 'VERAO' -%}
+
+<product-card
+  handle="{{ product.handle | escape }}"
+  {% if reveal %}
+    reveal-js
+  {% endif %}
+  {% render 'surface', class: card_class, background: card_background, text_color: card_text_color %}
+>
+  {%- if product.media.size > 0 -%}
+    <div class="product-card__figure">
+      {%- if show_badges and product.media.size > 0 -%}
+        {%- render 'product-badges', product: product, class: 'product-card__badge-list' -%}
+      {%- endif -%}
+
+      <a href="{{ product.url }}" data-instant>
+        {%- capture sizes -%}
+          {%- if stacked -%}
+            (max-width: 699px) calc(100vw / {{ section.settings.products_per_row_mobile }} - 40px), (max-width: 1200px) calc(100vw / {{ 3 | at_most: section.settings.products_per_row_desktop }} - 64px), calc(min(100vw - 96px, {{ settings.page_width }}px) / {{ section.settings.products_per_row_desktop }} - (24px / {{ section.settings.products_per_row_desktop }} * {{ section.settings.products_per_row_desktop | minus: 1 }}))
+          {%- else -%}
+            (max-width: 699px) 74vw, (max-width: 999px) 38vw, calc(min(100vw - 96px, {{ settings.page_width }}px) / {{ section.settings.products_per_row_desktop }} - (24px / {{ section.settings.products_per_row_desktop }} * {{ section.settings.products_per_row_desktop | minus: 1 }}))
+          {%- endif -%}
+        {%- endcapture -%}
+
+        {%- capture main_image_classes -%}product-card__image product-card__image--primary {% if settings.product_image_aspect_ratio contains 'crop' %}object-fill-safe{% endif %} aspect-{{ settings.product_image_aspect_ratio | split: '_' | first }}{%- endcapture -%}
+        {{-
+          product.featured_media
+          | image_url: width: product.featured_media.width
+          | image_tag:
+            loading: 'lazy',
+            sizes: sizes,
+            widths: '200,300,400,500,600,700,800,1000,1200,1400,1600,1800',
+            class: main_image_classes
+        -}}
+
+        {%- if show_secondary_image and product.media.size > 1 -%}
+          {%- assign next_media = product.media[product.featured_media.position] | default: product.media[1] -%}
+          {{-
+            next_media
+            | image_url: width: next_media.width
+            | image_tag:
+              class: 'product-card__image product-card__image--secondary object-fill',
+              loading: 'lazy',
+              fetchpriority: 'low',
+              sizes: sizes,
+              widths: '200,300,400,500,600,700,800,1000,1200,1400,1600,1800'
+          -}}
+        {%- endif -%}
+      </a>
+
+      {%- if show_quick_buy and product.available -%}
+        <div class="product-card__quick-buy">
+          {%- assign quick_add_label = 'product.general.quick_add' | t -%}
+
+          {%- if product.variants.size == 1 and product.selling_plan_groups.size == 0 -%}
+            {%- form 'product', product, is: 'product-form' -%}
+              <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+              <div class="pointer-fine:hidden">
+                <button
+                  type="submit"
+                  is="custom-button"
+                  class="product-card__mobile-quick-buy-button"
+                  aria-label="{{ quick_add_label | escape }}"
+                >
+                  {%- render 'icon' with 'quick-buy-cart' -%}
+                </button>
+              </div>
+              <div class="pointer-coarse:hidden">
+                {%- render 'button', type: 'submit', content: quick_add_label -%}
+              </div>
+            {%- endform -%}
+          {%- else -%}
+            {%- capture quick_buy_id -%}quick-buy-{{ section.id }}-{{ product.id }}{%- endcapture -%}
+            <div class="pointer-fine:hidden">
+              <button
+                type="button"
+                aria-controls="{{ quick_buy_id }}"
+                aria-expanded="false"
+                aria-label="{{ quick_add_label | escape }}"
+                is="custom-button"
+                class="product-card__mobile-quick-buy-button"
+              >
+                {%- render 'icon' with 'quick-buy-cart' -%}
+              </button>
+            </div>
+            <div class="pointer-coarse:hidden">
+              {%- render 'button', content: quick_add_label, aria_controls: quick_buy_id -%}
+            </div>
+            <quick-buy-drawer
+              id="{{ quick_buy_id }}"
+              header-bordered
+              open-from="bottom"
+              handle="{{ product.handle }}"
+              role="region"
+              aria-live="polite"
+              class="quick-buy-drawer drawer"
+            >
+            </quick-buy-drawer>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  <div class="product-card__info {% if text_alignment == 'center' %}product-card__info--center{% endif %}">
+    {%- comment -%} ===== Versiani: faixa do cupom acima do título ===== {%- endcomment -%}
+    <div class="vsCouponWrap {% if text_alignment == 'center' %}vsCouponWrap--center{% endif %}">
+      <div
+        class="vsCoupon"
+        data-vs-coupon
+        data-vs-text="10% OFF • CUPOM {{ vs_coupon_code }}"
+      >
+        <span class="vsCoupon__label">10% OFF • CUPOM </span>
+        <strong class="vsCoupon__code">{{ vs_coupon_code }}</strong>
+      </div>
+    </div>
+
+    {%- if show_vendor and product.vendor != blank -%}
+      {%- if show_rating and text_alignment != 'center' -%}
+        <div class="rating-with-text w-full">
+          {%- render 'vendor' with product.vendor, class: 'text-xs' -%}
+          {%- capture rating_class -%}{% if mobile_reduced %}hidden sm:flex{% endif %}{%- endcapture -%}
+          {%- render 'product-rating',
+            product: product,
+            class: rating_class,
+            display_mode: settings.product_rating_mode
+          -%}
+        </div>
+      {%- else -%}
+        {%- render 'vendor' with product.vendor, class: 'text-xs' -%}
+      {%- endif -%}
+    {%- endif -%}
+
+    <div class="v-stack gap-0.5 w-full {% if text_alignment == 'center' %}justify-items-center{% endif %}">
+      {%- if show_rating and show_vendor == false or product.vendor == blank -%}
+        <div class="rating-with-text">
+          <span class="product-card__title product-card__title--fixed-height">
+            <a href="{{ product.url }}" class="" data-instant>{{ product.title }}</a>
+          </span>
+          {%- if text_alignment != 'center' -%}
+            {%- capture rating_class -%}{% if mobile_reduced %}hidden sm:flex{% endif %}{%- endcapture -%}
+            {%- render 'product-rating',
+              product: product,
+              class: rating_class,
+              display_mode: settings.product_rating_mode
+            -%}
+          {%- endif -%}
+        </div>
+      {%- else -%}
+        <span class="product-card__title product-card__title--fixed-height">
+          <a href="{{ product.url }}" class="" data-instant>{{ product.title }}</a>
+        </span>
+      {%- endif -%}
+
+      {%- comment -%} ===== Versiani: preço cheio riscado SEMPRE + preço final cupom+pix ===== {%- endcomment -%}
+      {%- assign price_base = product.price -%}
+      {%- assign price_full = product.compare_at_price | default: product.price -%}
+
+      {%- assign price_coupon = price_base | times: 90 | divided_by: 100 -%}
+      {%- assign price_pix = price_coupon | times: 95 | divided_by: 100 -%}
+
+      <div class="vsPriceBlock {% if text_alignment == 'center' %}vsPriceBlock--center{% endif %}">
+        <span class="vsPriceBlock__compare">
+          <s>{{ price_full | money }}</s>
+        </span>
+
+        <span class="vsPriceBlock__final">
+          {{ price_pix | money }}
+        </span>
+
+        <span class="vsPriceBlock__note">
+          com CUPOM <strong>{{ vs_coupon_code }}</strong> + 5% no Pix
+        </span>
+      </div>
+
+      {% if settings.show_installments %}
+        <div class="product-installments">
+          {% assign preco_centavos = product.price %}
+          {% assign numero_parcelas = 6 %}
+          {% assign valor_parcela = preco_centavos | times: 1.0 | divided_by: numero_parcelas %}
+
+          <p class="parcelas">
+            até <strong>{{ numero_parcelas }}x</strong> de
+            <strong>{{ valor_parcela | money_without_currency }}</strong>
+            sem juros
+          </p>
+
+          {% if settings.show_free_shipping %}
+            <p style="color: {{ settings.free_shipping_color }}">
+              {% if settings.free_shipping_text %}
+                {{ settings.free_shipping_text }}
+              {% endif %}
+            </p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    {%- if show_rating and mobile_reduced or text_alignment == 'center' -%}
+      {%- capture rating_class -%}{% unless text_alignment == 'center' %}sm:hidden{% endunless %}{%- endcapture -%}
+      {%- render 'product-rating', product: product, class: rating_class, display_mode: settings.product_rating_mode -%}
+    {%- endif -%}
+
+    {%- if settings.product_color_display != 'hide' and show_swatches != false -%}
+      {%- assign color_label_list = 'general.label.color' | t | replace: ', ', ',' | downcase | split: ',' -%}
+      {%- for color_label in color_label_list -%}
+        {%- if product.options_by_name[color_label] != blank -%}
+          {%- assign product_option = product.options_by_name[color_label] -%}
+          {%- capture name -%}swatch-{{ section.id }}-{{ product.id }}-{{ product_option.position }}{%- endcapture -%}
+          <div class="product-card__aside">
+            {%- case settings.product_color_display -%}
+              {%- when 'count' -%}
+                <p class="product-card__color-count text-sm text-subdued">
+                  {{- 'product.general.available_colors_count' | t: count: product_option.values.size -}}
+                </p>
+              {%- when 'swatch' -%}
+                <fieldset
+                  class="product-card__swatch-list h-stack {% if settings.color_swatch_style == 'rectangle' %}gap-2.5{% else %}gap-0.5{% endif %}"
+                  data-option-position="{{ product_option.position }}"
+                >
+                  {%- for option_value in product_option.values limit: 4 -%}
+                    {%- if forloop.first
+                      or product.selected_or_first_available_variant.matched
+                      and option_value == product_option.selected_value
+                    -%}
+                      {%- assign selected = true -%}
+                    {%- else -%}
+                      {% assign selected = false %}
+                    {%- endif -%}
+                    {%- render 'swatch' with 'color',
+                      value: option_value,
+                      name: name,
+                      size: 'sm',
+                      selected: selected
+                    -%}
+                  {%- endfor -%}
+                  {% if product_option.values.size > 4 %}
+                    <a
+                      href="{{ product.url }}"
+                      data-instant
+                      class="color-swatch__view-more {% if settings.color_swatch_style == 'round' %}rounded-full{% endif %} text-xxs text-subdued"
+                      >+{{ product_option.values.size | minus: 4 -}}
+                    </a>
+                  {% endif %}
+                </fieldset>
+              {%- when 'variant' -%}
+                <fieldset class="product-card__variant-list" data-option-position="{{ product_option.position }}">
+                  {%- for option_value in product_option.values limit: 4 -%}
+                    {%- assign variant_option = 'option' | append: product_option.position -%}
+                    {%- assign variant_for_value = product.variants | where: variant_option, option_value | first -%}
+                    {%- if forloop.first
+                      or variant_for_value.matched
+                      and option_value == product_option.selected_value
+                    -%}
+                      {%- assign selected = true -%}
+                    {%- else -%}
+                      {% assign selected = false %}
+                    {%- endif -%}
+                    {%- render 'swatch' with 'media',
+                      media: variant_for_value.featured_media,
+                      value: option_value,
+                      name: name,
+                      size: 'sm',
+                      selected: selected
+                    -%}
+                  {%- endfor -%}
+                  {%- if product_option.values.size > 4 -%}
+                    <a href="{{ product.url }}" data-instant class="media-swatch__view-more text-xs text-subdued"
+                      >+{{ product_option.values.size | minus: 4 -}}
+                    </a>
+                  {% endif %}
+                </fieldset>
+            {%- endcase -%}
+          </div>
+          {%- break -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+  </div>
+</product-card>
+
+<style id="vs-coupon-style">
+/* ===== Versiani: Cupom no card (escopo bem restrito) ===== */
+product-card .vsCouponWrap{ margin: 2px 0 6px; }
+product-card .vsCouponWrap--center{ display:flex; justify-content:center; }
+
+product-card .vsCoupon{
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+
+  padding: 6px 10px;
+  border-radius: 9px;
+
+  background: linear-gradient(90deg,rgb(230, 171, 99) 20%,rgb(255, 93, 93) 100%);
+  color: #fff;
+
+  font-size: 11px;
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  line-height: 1;
+  font-weight: 800;
+
+  position: relative;
+  overflow: hidden;
+  will-change: transform;
+}
+
+product-card .vsCoupon__label{ opacity: .92; font-weight: 800; }
+product-card .vsCoupon__code{ font-weight: 900; }
+
+/* Shine discreto */
+product-card .vsCoupon::after{
+  content:"";
+  position:absolute;
+  top:-40%;
+  left:-30%;
+  width:40%;
+  height:180%;
+  background: rgba(255,255,255,.22);
+  transform: rotate(20deg) translateX(-140%);
+  animation: vsCouponShine 3.8s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes vsCouponShine{
+  0%, 65% { transform: rotate(20deg) translateX(-140%); opacity: 0; }
+  75%     { opacity: .9; }
+  100%    { transform: rotate(20deg) translateX(360%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  product-card .vsCoupon::after{ animation: none !important; }
+}
+
+/* ===== Versiani: bloco de preço cupom + pix ===== */
+product-card .vsPriceBlock{
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+product-card .vsPriceBlock--center{ align-items: center; text-align: center; }
+
+product-card .vsPriceBlock__compare{
+  font-size: 12px;
+  opacity: .7;
+}
+
+product-card .vsPriceBlock__final{
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+product-card .vsPriceBlock__note{
+  font-size: 11px;
+  opacity: .8;
+}
+/* puxa a faixa pra mais perto da imagem */
+product-card .product-card__info{
+  padding-top: 0 !important;
+  margin-top: 2px !important; /* teste -6 / -10 */
+}
+
+/* remove folga interna do wrapper do cupom */
+product-card .vsCouponWrap{
+  margin: 0 !important;
+  padding: 0 !important;
+}
+/* Faixa ocupar 100% da largura do card */
+product-card .vsCouponWrap{
+  width: 100%;
+  margin: 0 !important;
+}
+
+product-card .vsCoupon{
+  display: flex;          /* era inline-flex */
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: center; /* centraliza o texto; se quiser à esquerda: flex-start */
+  border-radius: 9;        /* opcional: vira “faixa” mesmo */
+}
+
+
+</style>
+
+<script>
+(function(){
+  function refreshCouponBadges(root){
+    root = root || document;
+    var nodes = root.querySelectorAll('[data-vs-coupon]');
+    nodes.forEach(function(n){
+      var txt = n.getAttribute('data-vs-text');
+      if (txt && (!n.textContent || n.textContent.trim().length < 3)) {
+        n.textContent = txt;
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function(){ refreshCouponBadges(document); }, { once:true });
+  } else {
+    refreshCouponBadges(document);
+  }
+
+  document.addEventListener('shopify:section:load', function(e){
+    refreshCouponBadges(e.target);
+  });
+  document.addEventListener('shopify:section:reorder', function(e){
+    refreshCouponBadges(document);
+  });
+})();
+</script>

@@ -1,0 +1,354 @@
+{%- comment -%}
+Product Stories (snippet) — vídeos + CTA por link externo (anchor)
+- Lê product.metafields.custom.stories → stories_list → story_video_list
+- Cada item pode ter: video_url (Text) OU video/file (.mp4 .webm .mov .m4v .ogv) + caption (opcional)
+- Parâmetros no render:
+    • upload_link_url (string) → se vazio, CTA não aparece
+    • upload_cta_label (string, default "Enviar seu vídeo")
+    • append_product_context (bool, default true) → anexa ?p/pid/vid/pt
+    • upload_hint (string opcional)
+Uso:
+  {% render 'vs-product-stories',
+     product: product,
+     upload_link_url: 'https://seu-form.com/form',
+     upload_cta_label: 'Enviar seu vídeo',
+     append_product_context: true %}
+{%- endcomment -%}
+
+{%- assign playlist_ref = product.metafields.custom.stories -%}
+{%- if playlist_ref and playlist_ref != blank and playlist_ref.value -%}
+  {%- assign playlist = playlist_ref.value -%}
+
+  {%- comment -%} lista principal (com fallbacks) {%- endcomment -%}
+  {%- assign list = playlist.story_video_list | default: playlist.videos | default: playlist.items -%}
+  {%- if list and list.value -%}{%- assign list = list.value -%}{%- endif -%}
+  {%- if list and list.references -%}{%- assign list = list.references -%}{%- endif -%}
+
+  {%- comment -%} parâmetros do snippet {%- endcomment -%}
+  {%- assign _link  = upload_link_url | default: '' -%}
+  {%- assign _label = upload_cta_label | default: 'Enviar seu vídeo' -%}
+  {%- assign _hint  = upload_hint -%}
+  {%- assign _append_ctx = append_product_context -%}
+  {%- if _append_ctx == blank -%}{%- assign _append_ctx = true -%}{%- endif -%}
+
+  {%- comment -%} conta APENAS vídeos válidos (suporta referências GID → metaobject) {%- endcomment -%}
+  {%- assign total = 0 -%}
+  {%- for raw in list -%}
+    {%- assign e = raw -%}
+    {%- if e contains 'gid://' -%}{%- assign e = raw | metaobject -%}{%- endif -%}
+
+    {%- assign vurl = '' -%}
+    {%- assign try = e.video_url -%}{% if try != blank %}{%- assign vurl = try -%}{% endif %}
+    {%- if vurl == blank -%}
+      {%- assign try = e.video | file_url -%}
+      {%- if try == blank and e.video -%}{%- assign try = e.video.url -%}{%- endif -%}
+      {%- if try != blank -%}{%- assign vurl = try -%}{%- endif -%}
+    {%- endif -%}
+    {%- if vurl == blank -%}
+      {%- assign try = e.file | file_url -%}
+      {%- if try == blank and e.file -%}{%- assign try = e.file.url -%}{%- endif -%}
+      {%- if try != blank -%}{%- assign vurl = try -%}{%- endif -%}
+    {%- endif -%}
+
+    {%- assign ok = false -%}
+    {%- if vurl != blank -%}
+      {%- assign path = vurl | downcase | split:'?' | first -%}
+      {%- assign ext  = path | split:'.' | last -%}
+      {%- if ext == 'mp4' or ext == 'webm' or ext == 'mov' or ext == 'm4v' or ext == 'ogv' -%}{%- assign ok = true -%}{%- endif -%}
+    {%- endif -%}
+    {%- if ok -%}{%- assign total = total | plus: 1 -%}{%- endif -%}
+  {%- endfor -%}
+
+  {%- if total > 0 -%}
+    {%- assign uid = section.id | default: product.id | append: '-stories' -%}
+
+    <section id="stories-{{ uid }}" data-stories>
+      <div class="stories__rail" role="list">
+        {%- assign idx = 0 -%}
+        {%- for raw in list -%}
+          {%- assign e = raw -%}
+          {%- if e contains 'gid://' -%}{%- assign e = raw | metaobject -%}{%- endif -%}
+
+          {%- assign vurl = '' -%}
+          {%- assign try = e.video_url -%}{% if try != blank %}{%- assign vurl = try -%}{% endif %}
+          {%- if vurl == blank -%}
+            {%- assign try = e.video | file_url -%}
+            {%- if try == blank and e.video -%}{%- assign try = e.video.url -%}{%- endif -%}
+            {%- if try != blank -%}{%- assign vurl = try -%}{%- endif -%}
+          {%- endif -%}
+          {%- if vurl == blank -%}
+            {%- assign try = e.file | file_url -%}
+            {%- if try == blank and e.file -%}{%- assign try = e.file.url -%}{%- endif -%}
+            {%- if try != blank -%}{%- assign vurl = try -%}{%- endif -%}
+          {%- endif -%}
+
+          {%- assign ok = false -%}
+          {%- if vurl != blank -%}
+            {%- assign path = vurl | downcase | split:'?' | first -%}
+            {%- assign ext  = path | split:'.' | last -%}
+            {%- if ext == 'mp4' or ext == 'webm' or ext == 'mov' or ext == 'm4v' or ext == 'ogv' -%}{%- assign ok = true -%}{%- endif -%}
+          {%- endif -%}
+
+          {%- if ok -%}
+            <button class="stories__thumb" role="listitem" data-index="{{ idx }}" type="button" aria-label="Abrir vídeo {{ idx | plus: 1 }} de {{ total }}">
+              <video class="stories__thumbvid" playsinline webkit-playsinline muted preload="metadata"
+                     data-src="{{ vurl | escape }}" data-thumb-end="5"></video>
+            </button>
+            {%- assign idx = idx | plus: 1 -%}
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+
+      <div class="stories__overlay" hidden aria-hidden="true" data-overlay>
+        <div class="stories__frame" data-frame role="dialog" aria-modal="true" aria-label="Vídeos">
+          <button class="stories__close" type="button" data-close aria-label="Fechar">✕</button>
+
+          <div class="stories__progress" aria-hidden="true">
+            {%- for i in (1..total) -%}<span class="stories__bar"><i></i></span>{%- endfor -%}
+          </div>
+
+          <!-- Tap zones: esquerda = prev, direita = next (não cobrem a faixa do CTA) -->
+          <div class="stories__tapzones">
+            <div class="stories__tap" data-prev aria-label="Anterior"></div>
+            <div class="stories__tap" data-next aria-label="Próximo"></div>
+          </div>
+
+          {%- assign idx = 0 -%}
+          {%- for raw in list -%}
+            {%- assign e = raw -%}
+            {%- if e contains 'gid://' -%}{%- assign e = raw | metaobject -%}{%- endif -%}
+
+            {%- assign vurl = '' -%}
+            {%- assign try = e.video_url -%}{% if try != blank %}{%- assign vurl = try -%}{% endif %}
+            {%- if vurl == blank -%}
+              {%- assign try = e.video | file_url -%}
+              {%- if try == blank and e.video -%}{%- assign try = e.video.url -%}{%- endif -%}
+              {%- if try != blank -%}{%- assign vurl = try -%}{%- endif -%}
+            {%- endif -%}
+            {%- if vurl == blank -%}
+              {%- assign try = e.file | file_url -%}
+              {%- if try == blank and e.file -%}{%- assign try = e.file.url -%}{%- endif -%}
+              {%- if try != blank -%}{%- assign vurl = try -%}{%- endif -%}
+            {%- endif -%}
+
+            {%- assign ok = false -%}
+            {%- if vurl != blank -%}
+              {%- assign path = vurl | downcase | split:'?' | first -%}
+              {%- assign ext  = path | split:'.' | last -%}
+              {%- if ext == 'mp4' or ext == 'webm' or ext == 'mov' or ext == 'm4v' or ext == 'ogv' -%}{%- assign ok = true -%}{%- endif -%}
+            {%- endif -%}
+
+            {%- if ok -%}
+              <figure class="stories__slide" data-slide aria-hidden="true">
+                <video playsinline webkit-playsinline preload="metadata" muted data-src="{{ vurl | escape }}" data-duration="0"></video>
+                {%- if e.caption != blank -%}<figcaption class="stories__caption">{{ e.caption }}</figcaption>{%- endif -%}
+              </figure>
+              {%- assign idx = idx | plus: 1 -%}
+            {%- endif -%}
+          {%- endfor -%}
+
+          {%- if _link != blank -%}
+            {%- assign finalURL = _link | strip -%}
+            {%- if _append_ctx -%}
+              {%- assign sep = '?' -%}{%- if finalURL contains '?' -%}{%- assign sep = '&' -%}{%- endif -%}
+              {%- assign p   = product.handle | url_encode -%}
+              {%- assign pid = product.id | append: '' | url_encode -%}
+              {%- assign vid = product.selected_or_first_available_variant.id | default: '' | append: '' | url_encode -%}
+              {%- assign pt  = product.title | url_encode -%}
+              {%- assign finalURL = finalURL
+                  | append: sep
+                  | append: 'p='  | append: p
+                  | append: '&pid='| append: pid
+                  | append: '&vid='| append: vid
+                  | append: '&pt=' | append: pt -%}
+            {%- endif -%}
+            <a class="stories__cta" href="{{ finalURL }}" target="_blank" rel="nofollow noopener">{{ _label }}</a>
+            {%- if _hint != blank -%}<p class="stories__hint">{{ _hint }}</p>{%- endif -%}
+          {%- endif -%}
+        </div>
+      </div>
+    </section>
+
+    <style>
+      #stories-{{ uid }}{
+        --stories-cta-bg:#7c3aed;
+        --stories-cta-fg:#fff;
+        --cta-safe:68px; /* 44px botão + ~14px gap + buffer */
+      }
+
+      /* Rail */
+      #stories-{{ uid }} .stories__rail{
+        display:grid; grid-auto-flow:column; grid-auto-columns:80px;
+        justify-content:start; gap:12px; overflow-x:auto; padding:.5rem 0; scroll-snap-type:x mandatory;
+        -webkit-tap-highlight-color:transparent; -webkit-overflow-scrolling:touch; user-select:none;
+      }
+      @media (max-width:999px){
+        #stories-{{ uid }} .stories__rail{ scrollbar-width:none; -ms-overflow-style:none; }
+        #stories-{{ uid }} .stories__rail::-webkit-scrollbar{ display:none; }
+      }
+
+      /* Thumb */
+      #stories-{{ uid }} .stories__thumb{
+        width:80px; height:140px; border:2px solid #2a2a2a; border-radius:12px;
+        padding:0; background:transparent; cursor:pointer; overflow:hidden; scroll-snap-align:start;
+      }
+      #stories-{{ uid }} .stories__thumbvid{ width:100%; height:100%; object-fit:cover; display:block; background:#000; pointer-events:none; }
+
+      /* Overlay */
+      #stories-{{ uid }} .stories__overlay[hidden]{ display:none; }
+      #stories-{{ uid }} .stories__overlay{
+        position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:2147483600;
+        display:flex; align-items:center; justify-content:center; padding:16px;
+      }
+      #stories-{{ uid }} .stories__frame{
+        position:relative; width:min(94vw,480px); height:min(90vh,860px);
+        background:#000; border-radius:16px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.5);
+      }
+
+      /* Slides */
+      #stories-{{ uid }} .stories__slide{ position:absolute; inset:0; margin:0; }
+      #stories-{{ uid }} .stories__slide[aria-hidden="true"]{ display:none; }
+      #stories-{{ uid }} .stories__slide video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; display:block; }
+
+      /* Close (acima de tudo) */
+      #stories-{{ uid }} .stories__close{
+        position:absolute; top:10px; right:10px; z-index:2147483607;
+        height:auto; width:auto; border:none; background:transparent; color:#fff;
+        font-size:22px; line-height:1; padding:4px 6px; cursor:pointer;
+      }
+
+      /* Caption */
+      #stories-{{ uid }} .stories__caption{
+        position:absolute; left:0; right:0; bottom:64px; padding:10px 14px;
+        color:#fff; font-weight:600; text-shadow:0 1px 4px rgba(0,0,0,.7); z-index:2147483603;
+      }
+
+      /* CTA (anchor) + hint por cima do tap */
+      #stories-{{ uid }} .stories__cta{
+        position:absolute; left:12px; right:12px; bottom:14px; z-index:2147483606;
+        display:flex; align-items:center; justify-content:center; height:44px;
+        border-radius:999px; text-decoration:none; font-weight:700; border:none; cursor:pointer;
+        background:var(--stories-cta-bg); color:var(--stories-cta-fg);
+      }
+      #stories-{{ uid }} .stories__hint{
+        position:absolute; left:12px; right:12px; bottom:62px; z-index:2147483605;
+        margin:0; color:#ddd; font-size:12px; text-align:center; line-height:1.35;
+      }
+
+      /* Barra de progresso + tap (tap não cobre a área do CTA) */
+      #stories-{{ uid }} .stories__progress{ position:absolute; top:10px; left:10px; right:54px; height:3px; display:flex; gap:6px; z-index:2147483603; }
+      #stories-{{ uid }} .stories__bar{ flex:1; background:rgba(255,255,255,.25); border-radius:999px; overflow:hidden; }
+      #stories-{{ uid }} .stories__bar i{ display:block; height:100%; width:0%; background:#fff; }
+
+      #stories-{{ uid }} .stories__tapzones{
+        position:absolute; top:0; left:0; right:0; bottom:var(--cta-safe);
+        display:grid; grid-template-columns:1fr 1fr; z-index:2147483604;
+        pointer-events:none; /* o container não intercepta */
+      }
+      #stories-{{ uid }} .stories__tap{ pointer-events:auto; cursor:pointer; }
+
+      @media (max-width:480px){
+        #stories-{{ uid }} .stories__frame{ width:100%; height:100%; border-radius:0; }
+      }
+    </style>
+
+    <script>
+    (function(){
+      var rootId = "stories-{{ uid }}";
+      function init(root){
+        if(!root || root.__storiesReady) return; root.__storiesReady = true;
+
+        var overlay = root.querySelector('[data-overlay]');
+        var slides  = [].slice.call(root.querySelectorAll('[data-slide]'));
+        var bars    = [].slice.call(root.querySelectorAll('.stories__bar i'));
+        var btnClose= root.querySelector('[data-close]');
+        var thumbs  = [].slice.call(root.querySelectorAll('.stories__thumb'));
+        var thumbV  = [].slice.call(root.querySelectorAll('.stories__thumbvid'));
+        var tapPrev = root.querySelector('[data-prev]');
+        var tapNext = root.querySelector('[data-next]');
+
+        var index=0, playing=null, animId=null, userPaused=false;
+        var inDesignMode = !!window.Shopify && !!window.Shopify.designMode;
+
+        // thumbs loop 0–5s
+        function prepareThumb(v){
+          if (!v.src) { v.src = v.dataset.src; try{ v.load(); }catch(e){} }
+          v.muted = true;
+          var end = Number(v.dataset.thumbEnd) || 5;
+          var onTime = function(){ if (v.currentTime >= Math.min(end,(v.duration||end))) v.currentTime = 0; };
+          v.__onTime = onTime;
+          var onMeta = function(){
+            var target = Math.min(0.01,(v.duration||1)/2);
+            var onSeeked = function(){ v.removeEventListener('seeked', onSeeked);
+              v.play().then(function(){ v.addEventListener('timeupdate', onTime); })
+                      .catch(function(){ try{ v.pause(); }catch(e){} });
+            };
+            v.addEventListener('seeked', onSeeked);
+            try{ v.currentTime = target; }catch(e){}
+          };
+          v.addEventListener('loadedmetadata', onMeta, { once:true });
+          if (v.readyState >= 1) onMeta();
+        }
+        function stopThumb(v){ if (v.__onTime) v.removeEventListener('timeupdate', v.__onTime); try{ v.pause(); }catch(e){} }
+
+        var io = ('IntersectionObserver' in window && !inDesignMode)
+          ? new IntersectionObserver(function(entries){
+              entries.forEach(function(e){
+                var v=e.target;
+                if(e.isIntersecting) prepareThumb(v); else stopThumb(v);
+              });
+            }, { root:null, rootMargin:'120px', threshold:0.1 })
+          : null;
+
+        if (io){ thumbV.forEach(function(v){ io.observe(v); }); }
+        else {
+          thumbV.forEach(function(v){
+            if(!v.src){ v.src=v.dataset.src; try{ v.load(); }catch(e){} }
+            v.addEventListener('loadedmetadata', function(){ try{ v.currentTime=Math.min(0.01,(v.duration||1)/2); }catch(e){} }, { once:true });
+          });
+        }
+
+        function load(v){ if(!v.src) v.src=v.dataset.src; v.addEventListener('loadedmetadata', function(){ v.dataset.dur=v.duration||0; }, { once:true }); }
+        function show(i){
+          if(i<0||i>=slides.length) return; stop(); index=i;
+          slides.forEach(function(s,k){ s.setAttribute('aria-hidden', k===index ? 'false' : 'true'); });
+          bars.forEach(function(b,k){ b.style.width = k<index ? '100%' : (k===index ? '0%' : '0%'); });
+          var v=slides[index].querySelector('video'); load(v); v.currentTime=0; v.muted=true;
+          v.play().then(function(){ tick(); }).catch(function(){});
+          playing=v; userPaused=false;
+        }
+        function tick(){
+          cancelAnimationFrame(animId); if(!playing) return;
+          var d=Number(playing.dataset.dur)||playing.duration||1;
+          var p=Math.min(100,(playing.currentTime/d)*100);
+          if(bars[index]) bars[index].style.width=p+'%';
+          if(playing.ended||p>=99.5){ next(); return; }
+          animId=requestAnimationFrame(tick);
+        }
+        function stop(){ cancelAnimationFrame(animId); if(playing){ try{ playing.pause(); }catch(e){} playing=null; } }
+        function openViewer(i){ overlay.hidden=false; overlay.setAttribute('aria-hidden','false'); document.documentElement.style.overflow='hidden'; show(i); document.addEventListener('keydown', onKeys); }
+        function closeViewer(){ stop(); overlay.hidden=true; overlay.setAttribute('aria-hidden','true'); document.documentElement.style.overflow=''; document.removeEventListener('keydown', onKeys); }
+        function prev(){ show(Math.max(0,index-1)); }
+        function next(){ if(index+1<slides.length) show(index+1); else closeViewer(); }
+        function onKeys(e){
+          if(e.key==='Escape') closeViewer();
+          if(e.key==='ArrowRight') next();
+          if(e.key==='ArrowLeft')  prev();
+          if(e.key===' '){ e.preventDefault(); if(!playing) return; userPaused=!userPaused; userPaused?playing.pause():playing.play().then(function(){ tick(); }); }
+        }
+
+        thumbs.forEach(function(b,bi){ b.addEventListener('click', function(){ openViewer(bi); }); });
+        btnClose && btnClose.addEventListener('click', closeViewer);
+        tapPrev && tapPrev.addEventListener('click', prev);
+        tapNext && tapNext.addEventListener('click', next);
+
+        document.addEventListener('visibilitychange',function(){ if(!playing) return; if(document.hidden) playing.pause(); else if(!userPaused) playing.play().then(function(){ tick(); }); });
+      }
+
+      document.addEventListener('DOMContentLoaded', function(){ var el=document.getElementById(rootId); if(el) init(el); });
+      document.addEventListener('shopify:section:load',  function(){ var el=document.getElementById(rootId); if(el) init(el); });
+      document.addEventListener('shopify:section:select',function(){ var el=document.getElementById(rootId); if(el) init(el); });
+    })();
+    </script>
+  {%- endif -%}
+{%- endif -%}

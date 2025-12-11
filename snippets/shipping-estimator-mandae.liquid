@@ -1,0 +1,144 @@
+{% comment %}
+Estimador de Frete – Mandaê (via App Proxy)
+Depende do endpoint /apps/mandae/quote implementado no seu app.
+{% endcomment %}
+
+<div id="shipping-estimator" class="shipping-estimator">
+  <label for="cep-input" class="shipping-estimator__label">Calcular frete (CEP):</label>
+  <div class="shipping-estimator__row">
+    <input id="cep-input" class="shipping-estimator__input" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000" aria-label="CEP">
+    <button id="cep-btn" class="shipping-estimator__btn" type="button">Calcular</button>
+  </div>
+  <div id="shipping-results" class="shipping-results" aria-live="polite"></div>
+</div>
+
+<style>
+.shipping-estimator { margin: 1rem 0; }
+.shipping-estimator__row { display:flex; gap:.5rem; align-items:center; }
+.shipping-estimator__input { padding:.6rem .8rem; border:1px solid #ddd; border-radius:.375rem; width:160px; }
+.shipping-estimator__btn { padding:.6rem .9rem; border:0; border-radius:.375rem; cursor:pointer; }
+.shipping-results { margin-top:.75rem; font-size:.95rem; }
+.shipping-results ul { margin:.4rem 0 0; padding-left:1rem; }
+.shipping-results li { margin:.2rem 0; }
+</style>
+
+<script>
+(() => {
+  const PROXY_URL = '/apps/mandae/quote'; // App Proxy do seu app
+  const DEFAULT_DIM_CM = { length: 20, width: 15, height: 5 };
+  const DEFAULT_ORIGIN_ZIP = '{{ shop.address.zip | default: "" | replace: "-", "" }}'; // opcional
+
+  const VARIANT_META = {
+    {% for v in product.variants %}
+      "{{ v.id }}": {
+        id: {{ v.id }},
+        sku: {{ v.sku | json }},
+        price_cents: {{ v.price | times: 100 | round }},
+        weight_grams: {{ v.weight_in_grams | default: 0 }},
+        length_cm: {{ v.metafields.custom.length_cm | default: 'null' }},
+        width_cm:  {{ v.metafields.custom.width_cm  | default: 'null' }},
+        height_cm: {{ v.metafields.custom.height_cm | default: 'null' }}
+      }{% unless forloop.last %},{% endunless %}
+    {% endfor %}
+  };
+
+  function variantIdAtual() {
+    if (window?.ShopifyAnalytics?.meta?.selectedVariantId) {
+      return String(ShopifyAnalytics.meta.selectedVariantId);
+    }
+    const idInput = document.querySelector('form[action^="/cart/add"] [name="id"]');
+    if (idInput?.value) return String(idInput.value);
+    return null;
+  }
+  function formatMoney(cents){ return (cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+  function isValidCEP(cep){ return /^\d{5}-?\d{3}$/.test(cep); }
+
+  const cepInput = document.getElementById('cep-input');
+  const btn = document.getElementById('cep-btn');
+  const out = document.getElementById('shipping-results');
+
+  cepInput.addEventListener('input', () => {
+    let v = cepInput.value.replace(/\D/g, '').slice(0,8);
+    if (v.length > 5) v = v.slice(0,5) + '-' + v.slice(5);
+    cepInput.value = v;
+  });
+
+  function pacoteAtual() {
+    const id = variantIdAtual();
+    if (!id || !VARIANT_META[id]) return null;
+    const m = VARIANT_META[id];
+    return {
+      sku: m.sku,
+      quantity: 1,
+      weight_grams: m.weight_grams || 0,
+      length_cm: m.length_cm ?? DEFAULT_DIM_CM.length,
+      width_cm:  m.width_cm  ?? DEFAULT_DIM_CM.width,
+      height_cm: m.height_cm ?? DEFAULT_DIM_CM.height,
+      declared_value_cents: m.price_cents || 0
+    };
+  }
+
+  function renderRates(rates){
+    if (!rates || rates.length === 0) {
+      out.innerHTML = '<p>Nenhuma opção de frete disponível para este CEP.</p>';
+      return;
+    }
+    const lis = rates.map(r => {
+      const name = r.name || r.service || 'Frete';
+      const cents = typeof r.price_cents === 'number' ? r.price_cents : (r.price || 0);
+      const price = formatMoney(cents);
+      const eta = (r.estimated_days_min && r.estimated_days_max)
+        ? ` — prazo: ${r.estimated_days_min} a ${r.estimated_days_max} dia(s)`
+        : (r.estimated_days ? ` — prazo: ${r.estimated_days} dia(s)` : '');
+      return `<li><strong>${name}</strong>: ${price}${eta}</li>`;
+    }).join('');
+    out.innerHTML = `<ul>${lis}</ul>`;
+  }
+
+  async function cotarMandae(payload){
+    const res = await fetch(PROXY_URL, {
+      method:'POST',
+      credentials:'same-origin',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify(payload)
+    });
+    let data = null; try { data = await res.json(); } catch(e){}
+    if (!res.ok) {
+      const msg = data?.error || data?.message || 'Erro ao cotar frete';
+      throw new Error(`(${res.status}) ${msg}`);
+    }
+    return data.rates || data.shipping_rates || [];
+  }
+
+  btn.addEventListener('click', async () => {
+    out.textContent = 'Calculando...';
+    try {
+      const cepRaw = cepInput.value.trim();
+      if (!isValidCEP(cepRaw)) {
+        out.innerHTML = '<p>Digite um CEP válido no formato 00000-000.</p>';
+        return;
+      }
+      const cep = cepRaw.replace(/\D/g,'');
+      const pack = pacoteAtual();
+      if (!pack) { out.innerHTML = '<p>Selecione uma variação disponível para cotar o frete.</p>'; return; }
+
+      const payload = {
+        destination_zip: cep,
+        origin_zip: DEFAULT_ORIGIN_ZIP || undefined,
+        items: [{
+          sku: pack.sku, quantity: pack.quantity,
+          weight_grams: pack.weight_grams,
+          length_cm: pack.length_cm, width_cm: pack.width_cm, height_cm: pack.height_cm,
+          declared_value_cents: pack.declared_value_cents
+        }]
+      };
+
+      const rates = await cotarMandae(payload);
+      renderRates(rates);
+    } catch (e) {
+      console.error(e);
+      out.innerHTML = `<p>Falha ao obter fretes: ${e.message}</p>`;
+    }
+  });
+})();
+</script>

@@ -1,0 +1,235 @@
+{%- if section.blocks.size > 0 -%}
+  {%- render 'section-spacing-collapsing' -%}
+  <style>
+    #shopify-section-{{ section.id }}{
+      /* quantos blocos (desktop divide igualmente) */
+      --impact-cols: {{ section.blocks.size }};
+      /* altura compacta do bloco */
+      --impact-min-h: clamp(140px, 28vh, 300px);
+      /* títulos e subtítulos menores */
+      --refresh-text-font-size: clamp(22px, calc(12vw * {{ section.settings.refresh_text_size_ratio }}), 52px);
+      --btn-link-color: {{ section.settings.button_text_color | default: section.settings.text_color | default: '#ffffff' }};
+      /* fix do filete inferior entre seções */
+      --seam-fix: 3px;
+
+      /* anula arredondamentos/spacings do tema */
+      --section-border-radius: 0 !important; --rounded-frame: 0 !important; --radius: 0 !important;
+      margin: 0 !important;
+      margin-block-end: 0 !important; /* zera margem inferior */
+    }
+
+    /* ===== Remoção geral de arredondado/sombras ===== */
+    #shopify-section-{{ section.id }},
+    #shopify-section-{{ section.id }} *{ border-radius:0 !important; }
+    #shopify-section-{{ section.id }},
+    #shopify-section-{{ section.id }} > div:first-child,
+    #shopify-section-{{ section.id }} .scroll-area,
+    #shopify-section-{{ section.id }} .bleed,
+    #shopify-section-{{ section.id }} .refresh-text{
+      -webkit-mask-image:none !important; mask-image:none !important;
+      clip-path:none !important; box-shadow:none !important;
+    }
+
+    /* ===== Full width real + SEM MARGEM/PADDING INFERIORES ===== */
+    #shopify-section-{{ section.id }} > div:first-child{ padding:0 !important; margin:0 !important; }
+    #shopify-section-{{ section.id }} .scroll-area{ margin:0 !important; padding:0 !important; }
+    #shopify-section-{{ section.id }} .bleed{
+      margin-left: calc(50% - 50vw - 4px) !important;
+      margin-right: calc(50% - 50vw - 4px) !important;
+      padding: 0 !important; width:auto !important;
+      margin-bottom: calc(-1 * var(--seam-fix)) !important; /* SEAM FIX: cola na seção seguinte */
+    }
+
+    /* ===== Altura base + centralização ===== */
+    #shopify-section-{{ section.id }} > div:first-child,
+    #shopify-section-{{ section.id }} .refresh-text{
+      min-height: var(--impact-min-h);
+      display:grid; align-items:center;
+      overflow: visible; /* garante que nada corte conteúdo */
+      padding-block: clamp(6px, 1.4vh, 12px);
+    }
+
+    /* ===== MOBILE (toggle de empilhar/scroll continua) ===== */
+    /* nada aqui — o HTML aplica refresh-text--scroll quando stack_mobile = false */
+
+    /* ===== DESKTOP: dividir igualmente em N colunas ===== */
+    @media (min-width: 900px){
+      #shopify-section-{{ section.id }} .refresh-text{
+        display: grid !important;
+        grid-template-columns: repeat(var(--impact-cols), minmax(0, 1fr)) !important;
+        column-gap: clamp(8px, 2vw, 20px);
+        row-gap: 0;
+        align-items: center;
+        min-height: auto;
+        scroll-snap-type: none !important;
+        overflow: visible !important;
+      }
+      #shopify-section-{{ section.id }} .refresh-text--scroll{ overflow: visible !important; }
+      #shopify-section-{{ section.id }} .snap-center{ scroll-snap-align: none !important; position:relative; padding-block: clamp(0px, .4vh, 6px); }
+      /* se ‘linha’ estiver ativa como divisor, desenha sem quebrar o grid */
+      {%- if section.settings.text_divider == 'line' -%}
+      #shopify-section-{{ section.id }} .snap-center:not(:first-child)::before{
+        content:""; position:absolute; left:-.5px; top:10%; bottom:10%; width:1px;
+        background: currentColor; opacity:.18;
+      }
+      #shopify-section-{{ section.id }} .refresh-text > .shape-line,
+      #shopify-section-{{ section.id }} .refresh-text > .shape-square,
+      #shopify-section-{{ section.id }} .refresh-text > .shape-circle,
+      #shopify-section-{{ section.id }} .refresh-text > .shape-diamond{ display:none !important; }
+      {%- endif -%}
+    }
+
+    /* ===== Tipografia compacta ===== */
+    #shopify-section-{{ section.id }} .refresh-text__text.heading{
+      margin:0 0 .18em; line-height:1.02; word-break:normal; overflow-wrap:anywhere;
+    }
+    #shopify-section-{{ section.id }} .prose h3.h4{
+      font-size: clamp(.72rem, 1.1vw, .88rem) !important; /* subtítulo menor */
+      line-height:1.2; margin:.08rem 0 .16rem !important; font-weight:600; letter-spacing:.01em;
+    }
+    #shopify-section-{{ section.id }} .refresh-text__content .prose{ margin-top:.08rem; }
+    #shopify-section-{{ section.id }} .prose p{ margin:.08rem 0; }
+    /* zera margem do ÚLTIMO elemento para não sobrar espaço interno */
+    #shopify-section-{{ section.id }} .prose > :last-child{ margin-bottom:0 !important; }
+
+    /* ===== CTA: sem sublinhado + setinha ===== */
+    #shopify-section-{{ section.id }} a,
+    #shopify-section-{{ section.id }} a:hover,
+    #shopify-section-{{ section.id }} a:focus,
+    #shopify-section-{{ section.id }} a:visited,
+    #shopify-section-{{ section.id }} .prose a,
+    #shopify-section-{{ section.id }} .prose a:hover,
+    #shopify-section-{{ section.id }} .prose a:focus,
+    #shopify-section-{{ section.id }} .prose a:visited{
+      text-decoration:none !important;
+      text-decoration-color:transparent !important;
+      text-decoration-thickness:0 !important;
+      text-underline-offset:0 !important;
+      border-bottom:0 !important; background-image:none !important; box-shadow:none !important;
+    }
+    #shopify-section-{{ section.id }} .btn-link-arrow{
+      display:inline-flex; align-items:center; gap:.5rem;
+      color:var(--btn-link-color); line-height:1; cursor:pointer;
+    }
+    #shopify-section-{{ section.id }} .btn-link-arrow__icon{
+      width:20px; height:20px; display:inline-grid; place-items:center;
+      border-radius:9999px; background:rgba(255,255,255,.12); transition:transform .2s ease;
+    }
+    #shopify-section-{{ section.id }} .btn-link-arrow:hover .btn-link-arrow__icon{ transform:translateX(2px); }
+    #shopify-section-{{ section.id }}[data-color-scheme="light"] .btn-link-arrow__icon{ background:#ececec; }
+  </style>
+
+  <div {% render 'section-properties' %}>
+    <div class="scroll-area bleed">
+      <!-- Mantém o toggle no mobile: se NÃO empilhar, aplica scroll horizontal apenas no mobile -->
+      <div class="refresh-text refresh-text--{{ section.settings.text_alignment }} {% unless section.settings.stack_mobile %}refresh-text--scroll{% endunless %}">
+        {%- for block in section.blocks -%}
+          <div class="snap-center" {{ block.shopify_attributes }}>
+            {%- if block.settings.title != blank -%}
+              <h2 class="refresh-text__text heading" style="font-size:var(--refresh-text-font-size);">
+                <refresh-text
+                  {% if block.settings.animate_refresh_text %}count-up="{{ block.settings.animate_refresh_text_duration }}"{% endif %}
+                  reveal-js
+                >
+                  {%- render 'styled-text',
+                    content: block.settings.title,
+                    text_color: section.settings.heading_text_color,
+                    gradient: section.settings.heading_gradient,
+                    style: section.settings.refresh_text_style
+                  -%}
+                </refresh-text>
+              </h2>
+            {%- endif -%}
+
+            {%- if block.settings.subheading != blank
+              or block.settings.content != blank
+              or block.settings.button_text != blank
+            -%}
+              <div class="refresh-text__content">
+                <div class="prose">
+                  {%- if block.settings.subheading != blank -%}
+                    <h3 class="h4">{{ block.settings.subheading | escape }}</h3>
+                  {%- endif -%}
+                  {{- block.settings.content -}}
+                  {%- if block.settings.button_text != blank -%}
+                    <a class="btn-link-arrow" href="{{ block.settings.button_url | default: '#' }}">
+                      <span>{{ block.settings.button_text }}</span>
+                      <span class="btn-link-arrow__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="14" height="14" xmlns="http://www.w3.org/2000/svg" role="img" focusable="false">
+                          <path d="M8 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </span>
+                    </a>
+                  {%- endif -%}
+                </div>
+              </div>
+            {%- endif -%}
+          </div>
+
+          {%- unless forloop.last or section.settings.text_divider == 'none' -%}
+            {%- case section.settings.text_divider -%}
+              {%- when 'square' -%}
+                <span class="shape-square shape--lg place-self-center"></span>
+              {%- when 'circle' -%}
+                <span class="shape-circle shape--lg place-self-center"></span>
+              {%- when 'diamond' -%}
+                <span class="shape-diamond shape--lg place-self-center"></span>
+              {%- when 'line' -%}
+                <span class="shape-line {% if section.settings.stack_mobile %}hidden sm:block{% endif %}"></span>
+            {%- endcase -%}
+          {%- endunless -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Texto de impacto",
+  "class": "shopify-section--refresh-text",
+  "tag": "section",
+  "disabled_on": { "templates": ["password"], "groups": ["header", "custom.overlay"] },
+  "max_blocks": 3,
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Item",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Texto de impacto", "info": "Para melhores resultados, mantenha este texto curto e refreshante.", "default": "100%" },
+        { "type": "text", "id": "subheading", "label": "Subtítulo", "default": "Destaque um benefício do seu produto" },
+        { "type": "richtext", "id": "content", "label": "Conteúdo" },
+        { "type": "text", "id": "button_text", "label": "Texto do botão" },
+        { "type": "url", "id": "button_url", "label": "Link do botão" },
+        { "type": "header", "content": "Animação de número" },
+        { "type": "paragraph", "content": "Somente números podem ser animados. Pontos, vírgulas e espaços podem ser usados como separadores." },
+        { "type": "checkbox", "id": "animate_refresh_text", "label": "Mostrar animação de contagem crescente", "default": false },
+        { "type": "range", "id": "animate_refresh_text_duration", "label": "Duração da contagem crescente", "min": 0.5, "max": 5, "step": 0.1, "unit": "s", "default": 2 }
+      ]
+    }
+  ],
+  "settings": [
+    { "type": "checkbox", "id": "full_width", "label": "Largura total", "default": true },
+    { "type": "checkbox", "id": "stack_mobile", "label": "Empilhar no celular", "default": true },
+    { "type": "select", "id": "text_alignment", "label": "Alinhamento do texto", "options": [
+      { "value": "start", "label": "Esquerda" }, { "value": "center", "label": "Centro" }, { "value": "end", "label": "Direita" }
+    ], "default": "center" },
+    { "type": "select", "id": "refresh_text_style", "label": "Estilo do texto de refresho", "options": [
+      { "value": "outline", "label": "Contorno" }, { "value": "fill", "label": "Preenchido" }
+    ], "default": "fill" },
+    { "type": "select", "id": "text_divider", "label": "Divisor de textos múltiplos", "options": [
+      { "value": "none", "label": "Nenhum" }, { "value": "square", "label": "Quadrado" }, { "value": "circle", "label": "Círculo" }, { "value": "diamond", "label": "Diamante" }, { "value": "line", "label": "Linha" }
+    ], "default": "none" },
+    { "type": "range", "id": "refresh_text_size_ratio", "label": "Proporção do tamanho do texto de refresho", "min": 0.5, "max": 1.5, "step": 0.1, "default": 1 },
+    { "type": "header", "content": "Cores", "info": "O gradiente substitui cores sólidas quando configurado. O contorno do texto gradiente e o fundo gradiente não podem ser combinados." },
+    { "type": "color", "id": "background", "label": "Fundo" },
+    { "type": "color_background", "id": "background_gradient", "label": "Gradiente de fundo" },
+    { "type": "color", "id": "heading_text_color", "label": "Texto de impacto" },
+    { "type": "color_background", "id": "heading_gradient", "label": "Gradiente do texto de refresho" },
+    { "type": "color", "id": "text_color", "label": "Texto" },
+    { "type": "color", "id": "button_background", "label": "Fundo do botão" },
+    { "type": "color", "id": "button_text_color", "label": "Texto do botão" }
+  ],
+  "presets": [ { "name": "Texto de impacto", "blocks": [ { "type": "item" } ] } ]
+}
+{% endschema %}

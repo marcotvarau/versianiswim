@@ -1,0 +1,378 @@
+{% comment %}
+  Stories — vídeos apenas + CTA por link externo (sem embed)
+  • Lê product.metafields.custom.stories → metaobj "stories_list" com campo "story_video_list" (lista de "story_video")
+  • Cada "story_video" pode ter: video_url (Text) OU video (File .mp4/.webm/.mov/.m4v/.ogv) + caption (Text)
+  • Sem CTA de produto (estamos na PDP)
+  • CTA "Enviar seu vídeo" abre um LINK configurável e pode anexar ?p/pid/vid/pt (contexto do produto)
+{% endcomment %}
+
+{% assign playlist_ref = product.metafields.custom.stories %}
+{% assign use_auto = false %}
+{% if playlist_ref and playlist_ref != blank and playlist_ref.value %}
+  {% assign use_auto = true %}
+{% endif %}
+
+<section
+  id="stories-{{ section.id }}"
+  data-stories
+  data-mode="{{ use_auto }}"
+  data-link-url="{{ section.settings.upload_link_url | escape }}"
+  data-append="{{ section.settings.append_product_context }}"
+  data-product-handle="{{ product.handle }}"
+  data-product-id="{{ product.id }}"
+  data-product-title="{{ product.title | escape }}"
+  data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+>
+{% if use_auto %}
+  {% assign playlist = playlist_ref.value %}
+
+  {%- comment -%} Escolhe a lista sem depender de .size {%- endcomment -%}
+  {% assign key = '' %}
+  {% if playlist.story_video_list %}{% assign key = 'story_video_list' %}{% endif %}
+  {% if key == '' and playlist.items %}{% assign key = 'items' %}{% endif %}
+
+  {% assign list = playlist[key] %}
+  {% if list and list.value %}{% assign list = list.value %}{% endif %}
+  {% if list and list.references %}{% assign list = list.references %}{% endif %}
+
+  {%- comment -%} Contagem de vídeos válidos {%- endcomment -%}
+  {% assign total = 0 %}
+  {% for raw in list %}
+    {% assign entry = raw %}
+    {% if entry contains 'gid://' %}{% assign entry = raw | metaobject %}{% endif %}
+
+    {%- assign furl = entry.video | file_url -%}
+    {% if furl == blank and entry.video %}{% assign furl = entry.video.url %}{% endif %}
+    {%- assign vurl = entry.video_url -%}
+
+    {% assign murl = '' %}
+    {% if vurl != blank %}
+      {% assign murl = vurl %}
+    {% elsif furl != blank %}
+      {% assign path = furl | downcase | split:'?' | first %}
+      {% assign ext  = path | split:'.' | last %}
+      {% if ext == 'mp4' or ext == 'webm' or ext == 'mov' or ext == 'm4v' or ext == 'ogv' %}
+        {% assign murl = furl %}
+      {% endif %}
+    {% endif %}
+
+    {% if murl != blank %}{% assign total = total | plus: 1 %}{% endif %}
+  {% endfor %}
+
+  {%- if request.design_mode -%}
+    <pre style="margin:8px 0;padding:8px 10px;background:#111;color:#9eff9e;font:12px/1.45 monospace;border-radius:6px;white-space:pre-wrap;max-height:240px;overflow:auto">
+Stories: {{ playlist.title | default: '(sem título)' }}
+lista usada: {{ key | default: '(nenhuma)' }}
+total (vídeos): {{ total }}
+    </pre>
+  {%- endif -%}
+
+  {% if total > 0 %}
+    <div class="stories__rail" role="list">
+      {% assign idx = 0 %}
+      {% for raw in list %}
+        {% assign entry = raw %}
+        {% if entry contains 'gid://' %}{% assign entry = raw | metaobject %}{% endif %}
+
+        {%- assign furl = entry.video | file_url -%}
+        {% if furl == blank and entry.video %}{% assign furl = entry.video.url %}{% endif %}
+        {%- assign vurl = entry.video_url -%}
+
+        {% assign murl = '' %}
+        {% if vurl != blank %}
+          {% assign murl = vurl %}
+        {% elsif furl != blank %}
+          {% assign path = furl | downcase | split:'?' | first %}
+          {% assign ext  = path | split:'.' | last %}
+          {% if ext == 'mp4' or ext == 'webm' or ext == 'mov' or ext == 'm4v' or ext == 'ogv' %}
+            {% assign murl = furl %}
+          {% endif %}
+        {% endif %}
+
+        {% if murl != blank %}
+          <button class="stories__thumb" role="listitem" data-index="{{ idx }}" type="button" aria-label="Abrir vídeo {{ idx | plus: 1 }} de {{ total }}">
+            <video class="stories__thumbvid" playsinline webkit-playsinline muted preload="metadata" data-src="{{ murl | escape }}" data-thumb-end="5"></video>
+          </button>
+          {% assign idx = idx | plus: 1 %}
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <div class="stories__overlay" hidden aria-hidden="true" data-overlay>
+      <div class="stories__frame" data-frame role="dialog" aria-modal="true" aria-label="Vídeos">
+        <button class="stories__close" type="button" data-close aria-label="Fechar">✕</button>
+
+        <div class="stories__progress" aria-hidden="true">
+          {% for i in (1..total) %}<span class="stories__bar"><i></i></span>{% endfor %}
+        </div>
+
+        <div class="stories__tapzones"><div class="stories__tap" data-prev></div><div class="stories__tap" data-next></div></div>
+
+        {% assign idx = 0 %}
+        {% for raw in list %}
+          {% assign entry = raw %}
+          {% if entry contains 'gid://' %}{% assign entry = raw | metaobject %}{% endif %}
+
+          {%- assign furl = entry.video | file_url -%}
+          {% if furl == blank and entry.video %}{% assign furl = entry.video.url %}{% endif %}
+          {%- assign vurl = entry.video_url -%}
+
+          {% assign murl = '' %}
+          {% if vurl != blank %}
+            {% assign murl = vurl %}
+          {% elsif furl != blank %}
+            {% assign path = furl | downcase | split:'?' | first %}
+            {% assign ext  = path | split:'.' | last %}
+            {% if ext == 'mp4' or ext == 'webm' or ext == 'mov' or ext == 'm4v' or ext == 'ogv' %}
+              {% assign murl = furl %}
+            {% endif %}
+          {% endif %}
+
+          {% if murl != blank %}
+            <figure class="stories__slide" data-slide aria-hidden="true">
+              <video playsinline webkit-playsinline preload="metadata" muted data-src="{{ murl | escape }}" data-duration="0"></video>
+              {% if entry.caption != blank %}
+                <figcaption class="stories__caption">{{ entry.caption }}</figcaption>
+              {% endif %}
+            </figure>
+            {% assign idx = idx | plus: 1 %}
+          {% endif %}
+        {% endfor %}
+
+        {% if section.settings.upload_link_url != blank %}
+          <button class="stories__cta stories__cta--link" type="button" data-upload>
+            {{ section.settings.upload_cta_label | default: 'Enviar seu vídeo' }}
+          </button>
+          {% if section.settings.upload_hint != blank %}
+            <p class="stories__hint">{{ section.settings.upload_hint }}</p>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+</section>
+
+<style>
+#stories-{{ section.id }} { --thumb-w: 116px; }
+#stories-{{ section.id }} .stories__rail{
+  display:grid; grid-auto-flow: column; grid-auto-columns: var(--thumb-w);
+  justify-content:start; gap:12px; overflow-x:auto; padding:.5rem 0; scroll-snap-type:x mandatory;
+}
+#stories-{{ section.id }} .stories__thumb{
+  width:var(--thumb-w); aspect-ratio:9/16; border:none; border-radius:12px; padding:0;
+  background:transparent; cursor:pointer; overflow:hidden; scroll-snap-align:start;
+}
+#stories-{{ section.id }} .stories__thumbvid{
+  width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; background:#000;
+}
+
+#stories-{{ section.id }} .stories__overlay[hidden]{ display:none; }
+#stories-{{ section.id }} .stories__overlay{
+  position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.75);
+  display:flex; align-items:center; justify-content:center; padding:16px;
+}
+#stories-{{ section.id }} .stories__frame{
+  position:relative; width:min(94vw, 480px); height:min(90vh, 860px);
+  background:#000; border-radius:16px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+#stories-{{ section.id }} .stories__slide{ position:absolute; inset:0; margin:0; }
+#stories-{{ section.id }} .stories__slide[aria-hidden="true"]{ display:none; }
+#stories-{{ section.id }} .stories__slide video{ width:100%; height:100%; object-fit:cover; background:#000; display:block; }
+#stories-{{ section.id }} .stories__caption{
+  position:absolute; left:0; right:0; bottom:64px; padding:10px 14px; color:#fff;
+  font-weight:600; text-shadow:0 1px 4px rgba(0,0,0,.7);
+}
+
+#stories-{{ section.id }} .stories__cta{
+  position:absolute; left:12px; right:12px; bottom:14px;
+  display:flex; align-items:center; justify-content:center;
+  height:44px; border-radius:999px; background:#7c3aed; color:#fff;
+  text-decoration:none; font-weight:700; border:none; cursor:pointer;
+}
+#stories-{{ section.id }} .stories__hint{
+  position:absolute; left:12px; right:12px; bottom:62px;
+  margin:0; color:#ddd; font-size:12px; text-align:center; line-height:1.35;
+}
+
+#stories-{{ section.id }} .stories__close{
+  position:absolute; top:10px; right:10px; z-index:2; height:36px; width:36px;
+  border-radius:999px; border:none; color:#fff; background:rgba(0,0,0,.4); cursor:pointer;
+}
+#stories-{{ section.id }} .stories__progress{
+  position:absolute; top:10px; left:10px; right:54px; height:3px; display:flex; gap:6px; z-index:2;
+}
+#stories-{{ section.id }} .stories__bar{ flex:1; background:rgba(255,255,255,.25); border-radius:999px; overflow:hidden; }
+#stories-{{ section.id }} .stories__bar i{ display:block; height:100%; width:0%; background:#fff; }
+#stories-{{ section.id }} .stories__tapzones{ position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; z-index:1; }
+#stories-{{ section.id }} .stories__tap{ cursor:pointer; }
+
+@media (max-width: 480px){
+  #stories-{{ section.id }} .stories__frame{ width:100%; height:100%; border-radius:0; }
+}
+</style>
+
+<script>
+(function(){
+  function init(root){
+    if(!root || root.__storiesReady) return; root.__storiesReady = true;
+
+    const overlay = root.querySelector('[data-overlay]');
+    const slides  = [...root.querySelectorAll('[data-slide]')];
+    const bars    = [...root.querySelectorAll('.stories__bar i')];
+    const btnPrev = root.querySelector('[data-prev]');
+    const btnNext = root.querySelector('[data-next]');
+    const btnClose= root.querySelector('[data-close]');
+    const thumbs  = [...root.querySelectorAll('.stories__thumb')];
+    const thumbVids=[...root.querySelectorAll('.stories__thumbvid')];
+    const uploadBtn = root.querySelector('[data-upload]');
+
+    let index=0, playing=null, animId=null, userPaused=false;
+
+    const inDesignMode = !!window.Shopify && !!window.Shopify.designMode;
+
+    function prepareThumb(v){
+      if (!v.src) { v.src = v.dataset.src; try{ v.load(); }catch(e){} }
+      v.muted = true;
+      const end = Number(v.dataset.thumbEnd) || 5;
+      const onTime = () => { if (v.currentTime >= Math.min(end,(v.duration||end))) v.currentTime = 0; };
+      v.__onTime = onTime;
+      const onMeta = () => {
+        const target = Math.min(0.01,(v.duration||1)/2);
+        const onSeeked = () => { v.removeEventListener('seeked', onSeeked);
+          v.play().then(()=> v.addEventListener('timeupdate', onTime)).catch(()=>{ try{ v.pause(); }catch(e){} });
+        };
+        v.addEventListener('seeked', onSeeked);
+        try { v.currentTime = target; } catch(e){}
+      };
+      v.addEventListener('loadedmetadata', onMeta, { once:true });
+      if (v.readyState >= 1) onMeta();
+    }
+    function stopThumb(v){ if (v.__onTime) v.removeEventListener('timeupdate', v.__onTime); try{ v.pause(); }catch(e){} }
+
+    // Lazy/auto play thumbs
+    const io = ('IntersectionObserver' in window && !inDesignMode)
+      ? new IntersectionObserver((entries)=>{
+          entries.forEach(e=>{
+            const v=e.target;
+            if(e.isIntersecting) prepareThumb(v); else stopThumb(v);
+          });
+        }, { root:null, rootMargin:'120px', threshold:0.1 })
+      : null;
+
+    if (io) thumbVids.forEach(v=> io.observe(v));
+    else    thumbVids.forEach(v=>{ if(!v.src){ v.src=v.dataset.src; try{ v.load(); }catch(e){} } });
+
+    function load(v){
+      if(!v.src) v.src=v.dataset.src;
+      v.addEventListener('loadedmetadata', ()=> v.dataset.dur=v.duration||0, { once:true });
+    }
+    function show(i){
+      if(i<0||i>=slides.length) return;
+      stop(); index=i;
+      slides.forEach((s,k)=> s.setAttribute('aria-hidden', k===index ? 'false' : 'true'));
+      bars.forEach((b,k)=> b.style.width = k<index ? '100%' : (k===index ? '0%' : '0%'));
+      const v=slides[index].querySelector('video');
+      load(v); v.currentTime=0; v.muted=true;
+      v.play().then(()=>tick()).catch(()=>{});
+      playing=v; userPaused=false;
+    }
+    function tick(){
+      cancelAnimationFrame(animId); if(!playing) return;
+      const d=Number(playing.dataset.dur)||playing.duration||1;
+      const p=Math.min(100,(playing.currentTime/d)*100);
+      if(bars[index]) bars[index].style.width=p+'%';
+      if(playing.ended||p>=99.5){ next(); return; }
+      animId=requestAnimationFrame(tick);
+    }
+    function stop(){ cancelAnimationFrame(animId); if(playing){ try{ playing.pause(); }catch(e){} playing=null; } }
+    function openViewer(i){
+      overlay.hidden=false; overlay.setAttribute('aria-hidden','false');
+      document.documentElement.style.overflow='hidden';
+      show(i); document.addEventListener('keydown', onKeys);
+    }
+    function closeViewer(){
+      stop(); overlay.hidden=true; overlay.setAttribute('aria-hidden','true');
+      document.documentElement.style.overflow=''; document.removeEventListener('keydown', onKeys);
+    }
+    function prev(){ show(Math.max(0, index-1)); }
+    function next(){ if(index+1<slides.length) show(index+1); else closeViewer(); }
+    function onKeys(e){
+      if(e.key==='Escape') closeViewer();
+      if(e.key==='ArrowRight') next();
+      if(e.key==='ArrowLeft')  prev();
+      if(e.key===' '){
+        e.preventDefault(); if(!playing) return;
+        userPaused=!userPaused; userPaused?playing.pause():playing.play().then(()=>tick());
+      }
+    }
+
+    btnPrev?.addEventListener('click', prev);
+    btnNext?.addEventListener('click', next);
+    btnClose?.addEventListener('click', closeViewer);
+
+    // Swipe
+    let x0=null,y0=null;
+    overlay.addEventListener('touchstart',e=>{
+      const t=e.touches[0]; x0=t.clientX; y0=t.clientY;
+    },{passive:true});
+    overlay.addEventListener('touchend',e=>{
+      if(x0===null) return;
+      const t=e.changedTouches[0]; const dx=t.clientX-x0, dy=t.clientY-y0;
+      if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)) { dx<0?next():prev(); }
+      x0=y0=null;
+    });
+
+    thumbs.forEach(b=> b.addEventListener('click', ()=> openViewer(Number(b.dataset.index))));
+    document.addEventListener('visibilitychange', ()=>{
+      if(!playing) return; if(document.hidden) playing.pause(); else if(!userPaused) playing.play().then(()=>tick());
+    });
+
+    // CTA de link simples (+ contexto opcional)
+    if(uploadBtn){
+      uploadBtn.addEventListener('click', ()=>{
+        const base = (root.dataset.linkUrl || '').trim();
+        if(!base) return;
+
+        let finalURL = base;
+        if(root.dataset.append === 'true'){
+          try{
+            const u = new URL(base, location.origin);
+            u.searchParams.set('p',  root.dataset.productHandle || '');
+            u.searchParams.set('pid', root.dataset.productId || '');
+            u.searchParams.set('vid', root.dataset.variantId || '');
+            u.searchParams.set('pt',  root.dataset.productTitle || '');
+            finalURL = u.toString();
+          }catch(e){}
+        }
+        window.open(finalURL, '_blank', 'noopener');
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', ()=> init(document.querySelector('#stories-{{ section.id }}')));
+  document.addEventListener('shopify:section:load', e=>{
+    if(e.detail?.sectionId==='{{ section.id }}') init(document.querySelector('#stories-{{ section.id }}'));
+  });
+  document.addEventListener('shopify:section:select',e=>{
+    if(e.detail?.sectionId==='{{ section.id }}') init(document.querySelector('#stories-{{ section.id }}'));
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Stories (vídeo)",
+  "tag": "section",
+  "class": "section",
+  "limit": 1,
+  "settings": [
+    { "type": "text", "id": "upload_cta_label", "label": "Texto do CTA", "default": "Enviar seu vídeo" },
+    { "type": "text", "id": "upload_link_url", "label": "Link para envio (página/app externo)", "default": "https://airtable.com/apph8qrJXKVa0Heq7/pagyno3bDL1O16bCF/form", "info": "Você pode trocar este link no editor do tema" },
+    { "type": "checkbox", "id": "append_product_context", "label": "Anexar contexto do produto na URL (?p/pid/vid/pt)", "default": true },
+    { "type": "text", "id": "upload_hint", "label": "Texto de apoio (opcional)", "default": "Cole o link do seu vídeo (Drive, Dropbox, WeTransfer…) na página seguinte." }
+  ],
+  "blocks": [],
+  "presets": [{ "name": "Stories (vídeo)" }]
+}
+{% endschema %}

@@ -1,0 +1,356 @@
+{% comment %}
+  VS Countdown Bar – v2 (layout tipo “flash sale” em caixinhas)
+  - Mantém: sticky, auto domingo / fim manual, schema atual
+  - Visual: pill + blocos D / H / M / S em estilo flash sale
+{% endcomment %}
+
+<section
+  class="vs-countdown"
+  data-section-id="{{ section.id }}"
+  style="
+    --vs-bg: {{ section.settings.bg_color }};
+    --vs-fg: {{ section.settings.text_color }};
+    --vs-pill-bg: {{ section.settings.pill_bg }};
+    --vs-pill-fg: {{ section.settings.pill_text }};
+    --vs-radius: {{ section.settings.radius }}px;
+    --vs-gap: {{ section.settings.gap }}px;
+    --vs-py-desktop: {{ section.settings.py_desktop }}px;
+    --vs-py-mobile: {{ section.settings.py_mobile }}px;
+    --vs-fs-desktop: {{ section.settings.fs_desktop }}px;
+    --vs-fs-mobile: {{ section.settings.fs_mobile }}px;
+    --vs-pill-fs-desktop: {{ section.settings.pill_fs_desktop }}px;
+    --vs-pill-fs-mobile: {{ section.settings.pill_fs_mobile }}px;
+  "
+  data-sticky="{{ section.settings.sticky }}"
+  data-end="{{ section.settings.end_datetime | escape }}"
+  aria-label="Contagem regressiva de promoção"
+>
+  <div class="vs-countdown__inner">
+    <div class="vs-countdown__msg">
+      {{ section.settings.message }}
+    </div>
+
+    <div class="vs-countdown__pill" role="timer" aria-live="polite">
+      <span class="vs-countdown__label">{{ section.settings.label_before }}</span>
+      <!-- container onde o JS desenha as caixinhas -->
+      <div class="vs-countdown__timer-grid" id="vs-countdown-{{ section.id }}"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .vs-countdown{
+    position:relative;
+    width:100%;
+    background:var(--vs-bg, #d93c32);
+    color:var(--vs-fg, #ffffff);
+    z-index:50;
+    box-shadow:0 2px 8px rgba(0,0,0,.18);
+  }
+  .vs-countdown[data-sticky="true"]{
+    position:sticky;
+    top:0;
+  }
+
+  .vs-countdown__inner{
+  max-width: {{ section.settings.max_width }}px;
+  margin-inline: auto;
+  padding: var(--vs-py-desktop, 14px) 16px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  }
+
+  .vs-countdown__msg{
+  font-weight: 800;
+  line-height: 1.25;
+  font-size: var(--vs-fs-desktop, 20px);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  text-align: center;
+  width: auto;           /* <— antes estava 100% */
+}
+
+  /* PILL: agora é bem mais discreto, sem “cartão branco gigante” */
+  .vs-countdown__pill{
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+  .vs-countdown__pill::before{
+    content:none; /* remove o brilho diagonal */
+  }
+
+  .vs-countdown__label{
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    font-size:.72rem;
+    white-space:nowrap;
+    color:#fff;
+  }
+
+  .vs-countdown__timer-grid{
+    display:flex;
+    gap:6px;
+  }
+
+  /* Caixinhas do timer – estilo VS (preto + faixa amarela) */
+  .vs-ct-box{
+    background:#111111;
+    color:#ffffff;
+    border-radius:6px;
+    padding:6px 7px;
+    min-width:48px;
+    text-align:center;
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 2px 6px rgba(0,0,0,.35);
+    position:relative;
+    overflow:hidden;
+  }
+
+  .vs-ct-box::before{
+    content:'';
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:3px;
+    background:#FFE24B; /* amarelo VS */
+  }
+
+  .vs-ct-digit{
+    display:block;
+    font-weight:800;
+    font-size:.95rem;
+    line-height:1.1;
+  }
+
+  .vs-ct-digit.vs-ct-bounce{
+    animation:vsCtBounce .45s ease;
+  }
+
+  @keyframes vsCtBounce{
+    0%,100%{ transform:translateY(0); }
+    50%{ transform:translateY(-4px); }
+  }
+
+  .vs-ct-label{
+    display:block;
+    margin-top:1px;
+    font-size:.55rem;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    opacity:.72;
+  }
+
+  /* mobile */
+  @media (max-width: 768px){
+    .vs-countdown__inner{
+      padding:var(--vs-py-mobile, 10px) 10px;
+      gap:6px;
+      justify-content:center;
+      text-align:center;
+    }
+    .vs-countdown__msg{
+      font-size:var(--vs-fs-mobile, 16px);
+    }
+    .vs-countdown__pill{
+      padding:4px 0;
+      flex-wrap:wrap;
+    }
+    .vs-ct-box{
+      min-width:44px;
+      padding:5px 6px;
+    }
+    .vs-ct-digit{
+      font-size:.9rem;
+    }
+  }
+
+  @media (max-width: 480px){
+    .vs-countdown__inner{
+      flex-direction:column;
+    }
+  }
+
+</style>
+
+<script>
+(function(){
+  function onReady(fn){
+    if(document.readyState!=='loading') fn();
+    else document.addEventListener('DOMContentLoaded', fn);
+  }
+
+  onReady(function(){
+    var root = document.querySelector('.vs-countdown[data-section-id="{{ section.id }}"]');
+    if(!root) return;
+
+    var out = root.querySelector('#vs-countdown-{{ section.id }}');
+    if(!out) return;
+
+    var last = { d:null, h:null, m:null, s:null };
+
+    function z(n){ return (n<10?'0':'') + n; }
+
+    function nextSundayEnd(){
+      var now = new Date();
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var target = new Date(d);
+      var day = d.getDay(); // 0 domingo
+
+      if(day === 0){
+        target.setHours(23,59,59,999);
+        if(now.getTime() > target.getTime()){
+          target = new Date(d);
+          target.setDate(target.getDate() + 7);
+          target.setHours(23,59,59,999);
+        }
+      } else {
+        var delta = 7 - day;
+        target.setDate(target.getDate() + delta);
+        target.setHours(23,59,59,999);
+      }
+      return target;
+    }
+
+    function resolveEnd(){
+      var manual = (root.getAttribute('data-end') || '').trim();
+      if(manual && manual.toLowerCase() !== 'auto'){
+        var d = new Date(manual);
+        if(!isNaN(d)){ d.setSeconds(59,999); return d; }
+      }
+      return nextSundayEnd();
+    }
+
+    var end = resolveEnd();
+
+    function render(d,h,m,s){
+      // monta as caixinhas no container
+      out.innerHTML =
+        '<div class="vs-ct-box">' +
+          '<span class="vs-ct-digit" data-part="d">' + d + '</span>' +
+          '<span class="vs-ct-label">dias</span>' +
+        '</div>' +
+        '<div class="vs-ct-box">' +
+          '<span class="vs-ct-digit" data-part="h">' + z(h) + '</span>' +
+          '<span class="vs-ct-label">horas</span>' +
+        '</div>' +
+        '<div class="vs-ct-box">' +
+          '<span class="vs-ct-digit" data-part="m">' + z(m) + '</span>' +
+          '<span class="vs-ct-label">min</span>' +
+        '</div>' +
+        '<div class="vs-ct-box">' +
+          '<span class="vs-ct-digit" data-part="s">' + z(s) + '</span>' +
+          '<span class="vs-ct-label">seg</span>' +
+        '</div>';
+    }
+
+    function addBounce(part){
+      var el = out.querySelector('.vs-ct-digit[data-part="'+part+'"]');
+      if(!el) return;
+      el.classList.remove('vs-ct-bounce');
+      void el.offsetWidth; // reset animação
+      el.classList.add('vs-ct-bounce');
+    }
+
+    function tick(){
+      var now = new Date();
+      var diff = end - now;
+
+      if(diff <= 0){
+        render(0,0,0,0);
+        return;
+      }
+
+      var s = Math.floor(diff/1000);
+      var d = Math.floor(s/86400); s%=86400;
+      var h = Math.floor(s/3600);  s%=3600;
+      var m = Math.floor(s/60);    s%=60;
+
+      // primeira renderização ou mudança → anima
+      if(last.d === null){
+        render(d,h,m,s);
+      } else {
+        if(d !== last.d) addBounce('d');
+        if(h !== last.h) addBounce('h');
+        if(m !== last.m) addBounce('m');
+        if(s !== last.s) addBounce('s');
+
+        // atualiza só texto
+        var dEl = out.querySelector('[data-part="d"]');
+        var hEl = out.querySelector('[data-part="h"]');
+        var mEl = out.querySelector('[data-part="m"]');
+        var sEl = out.querySelector('[data-part="s"]');
+        if(dEl) dEl.textContent = d;
+        if(hEl) hEl.textContent = z(h);
+        if(mEl) mEl.textContent = z(m);
+        if(sEl) sEl.textContent = z(s);
+      }
+
+      last = { d:d, h:h, m:m, s:s };
+    }
+
+    tick();
+    setInterval(tick, 1000);
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "VS Countdown Bar",
+  "class": "section-vs-countdown",
+  "settings": [
+    { "type": "text", "id": "message", "label": "Mensagem", "default": "VS Weekend até 70% de desconto!" },
+    { "type": "text", "id": "label_before", "label": "Texto antes do tempo", "default": "Acaba em" },
+
+    { "type": "color", "id": "bg_color", "label": "Cor de fundo", "default": "#D93C32" },
+    { "type": "color", "id": "text_color", "label": "Cor do texto", "default": "#FFFFFF" },
+    { "type": "color", "id": "pill_bg", "label": "Cor do fundo do \"pill\"", "default": "#FFFFFF" },
+    { "type": "color", "id": "pill_text", "label": "Cor do texto do \"pill\"", "default": "#D93C32" },
+
+    { "type": "range", "id": "radius", "min": 4, "max": 20, "step": 1, "label": "Arredondamento do pill", "default": 10 },
+    { "type": "range", "id": "gap", "min": 8, "max": 48, "step": 1, "label": "Espaçamento entre elementos", "default": 24 },
+
+    { "type": "range", "id": "fs_desktop", "min": 12, "max": 32, "step": 1, "label": "Tamanho do texto (desktop)", "default": 22 },
+    { "type": "range", "id": "fs_mobile", "min": 12, "max": 26, "step": 1, "label": "Tamanho do texto (mobile)", "default": 18 },
+
+    { "type": "range", "id": "pill_fs_desktop", "min": 12, "max": 32, "step": 1, "label": "Tamanho do contador (desktop)", "default": 20 },
+    { "type": "range", "id": "pill_fs_mobile", "min": 12, "max": 26, "step": 1, "label": "Tamanho do contador (mobile)", "default": 18 },
+
+    { "type": "range", "id": "py_desktop", "min": 6, "max": 28, "step": 1, "label": "Padding vertical (desktop)", "default": 14 },
+    { "type": "range", "id": "py_mobile", "min": 6, "max": 28, "step": 1, "label": "Padding vertical (mobile)", "default": 10 },
+
+    { "type": "checkbox", "id": "sticky", "label": "Fixar no topo (sticky)", "default": true },
+    { "type": "number", "id": "max_width", "label": "Largura máxima do conteúdo (px)", "default": 1400 },
+
+    {
+      "type": "text",
+      "id": "end_datetime",
+      "label": "Fim manual (opcional) – formato YYYY-MM-DDTHH:MM",
+      "info": "Deixe como \"auto\" para usar o próximo domingo às 23:59:59 no horário local do visitante. Ex.: 2025-08-31T23:59",
+      "default": "auto"
+    }
+  ],
+  "presets": [
+    { "name": "VS Countdown Bar", "category": "VS" }
+  ],
+  "enabled_on": {
+    "templates": ["*"],
+    "groups": ["header"]
+  }
+}
+{% endschema %}

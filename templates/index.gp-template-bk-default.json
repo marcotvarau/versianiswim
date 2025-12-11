@@ -1,0 +1,544 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "slideshow_rKRKrm": {
+      "type": "slideshow",
+      "blocks": {
+        "image_Ky7B3r": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/banner_fita_desktop_a45e8ca7-c306-4655-a4cb-e54127fbb56f.webp",
+            "mobile_image": "shopify://shop_images/banner_fita_mobile_cfa159cb-d1f3-4709-94da-5ee4ab33104a.webp",
+            "content_max_width": 680,
+            "mobile_text_position": "place-self-center text-center",
+            "desktop_text_position": "sm:place-self-center-start sm:text-start",
+            "subheading": "",
+            "title": "",
+            "heading_tag": "h0",
+            "button_text": "",
+            "button_link": "shopify://collections/fita",
+            "text_color": "#272727",
+            "button_background": "#272727",
+            "button_text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 0,
+            "background": "",
+            "background_gradient": ""
+          }
+        }
+      },
+      "block_order": [
+        "image_Ky7B3r"
+      ],
+      "custom_css": [],
+      "settings": {
+        "margin_top": true,
+        "full_width": true,
+        "allow_transparent_header": false,
+        "image_size": "auto",
+        "controls_type": "filled_arrows",
+        "transition_type": "fade_with_text",
+        "autoplay": true,
+        "cycle_speed": 4,
+        "background": "#ffffff",
+        "background_gradient": ""
+      }
+    },
+    "text_with_icons_rtAiYK": {
+      "type": "text-with-icons",
+      "blocks": {
+        "item_3BnCYa": {
+          "type": "item",
+          "settings": {
+            "icon": "picto-box",
+            "mobile_icon_width": 24,
+            "icon_width": 28,
+            "icon_background_type": "none",
+            "icon_background": "#ececec",
+            "icon_color": "",
+            "title": "Envio gratuito",
+            "content": "<p>Frete cortesia para todas as compras</p>"
+          }
+        },
+        "item_rTKTNp": {
+          "type": "item",
+          "settings": {
+            "icon": "picto-chat",
+            "mobile_icon_width": 24,
+            "icon_width": 28,
+            "icon_background_type": "none",
+            "icon_background": "#ececec",
+            "icon_color": "",
+            "title": "Suporte humano",
+            "content": "<p>Atendimento dedicado, todos os dias</p>"
+          }
+        },
+        "item_hG33H7": {
+          "type": "item",
+          "settings": {
+            "icon": "picto-secure-profile",
+            "mobile_icon_width": 24,
+            "icon_width": 28,
+            "icon_background_type": "none",
+            "icon_background": "#ececec",
+            "icon_color": "",
+            "title": "Compra segura",
+            "content": "<p>Transações 100% protegidas</p>"
+          }
+        },
+        "item_wCNc9B": {
+          "type": "item",
+          "settings": {
+            "icon": "picto-gift",
+            "mobile_icon_width": 24,
+            "icon_width": 28,
+            "icon_background_type": "none",
+            "icon_background": "#ececec",
+            "icon_color": "",
+            "title": "Desconto único",
+            "content": "<p>Aproveite ofertas exclusivas!</p>"
+          }
+        }
+      },
+      "block_order": [
+        "item_3BnCYa",
+        "item_rTKTNp",
+        "item_hG33H7",
+        "item_wCNc9B"
+      ],
+      "disabled": true,
+      "settings": {
+        "full_width": true,
+        "stack_on_mobile": false,
+        "title": "",
+        "heading_tag": "h3",
+        "text_alignment": "center",
+        "icon_spacing": "small",
+        "background": "",
+        "background_gradient": "",
+        "text_color": ""
+      }
+    },
+    "featured_collection_GppBj6": {
+      "type": "featured-collection",
+      "custom_css": [],
+      "name": "S02 MAIS VENDIDOS",
+      "settings": {
+        "collection": "mais-vendidos",
+        "products": [],
+        "full_width": true,
+        "stack_products": false,
+        "show_progress_bar": false,
+        "products_count": 50,
+        "products_per_row_mobile": "2",
+        "products_per_row_desktop": 4,
+        "subheading": "",
+        "title": "Mais vendidos",
+        "content": "",
+        "link_url": "",
+        "link_text": "Ver tudo",
+        "background": "",
+        "background_gradient": "",
+        "text_color": "",
+        "heading_color": "",
+        "heading_gradient": "",
+        "product_card_background": "",
+        "product_card_text_color": ""
+      }
+    },
+    "scrolling_text_r9gYFB": {
+      "type": "scrolling-text",
+      "custom_css": [],
+      "name": "Texto em loop",
+      "settings": {
+        "full_width": true,
+        "text": "Versiani Swim: estilo e conforto na sua praia • Moda praia pensada para você • Qualidade e design em cada detalhe • Versiani Swim — 4 anos de elegância à beira-mar • Elegância Versiani: moda praia o ano todo •",
+        "text_size": "xsmall",
+        "text_style": "fill",
+        "scrolling_mode": "auto",
+        "scrolling_speed": 10,
+        "background": "#000000",
+        "background_gradient": "",
+        "text_color": "#fff4f4",
+        "text_gradient": ""
+      }
+    },
+    "image_link_blocks_8CkxVV": {
+      "type": "image-link-blocks",
+      "blocks": {
+        "item_en9PLw": {
+          "type": "item",
+          "settings": {
+            "image": "shopify://shop_images/1.jpg",
+            "stretch_image": true,
+            "link_text": "Bianca e Juliette",
+            "link_url": "",
+            "background": "",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 0
+          }
+        },
+        "item_bbWWFz": {
+          "type": "item",
+          "settings": {
+            "image": "shopify://shop_images/2.jpg",
+            "stretch_image": true,
+            "link_text": "Sabrina Sato",
+            "link_url": "",
+            "background": "",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 0
+          }
+        },
+        "item_HMbgMH": {
+          "type": "item",
+          "settings": {
+            "image": "shopify://shop_images/3.webp",
+            "stretch_image": true,
+            "link_text": "Tainá Costa",
+            "link_url": "",
+            "background": "",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 0
+          }
+        },
+        "item_QxJewY": {
+          "type": "item",
+          "settings": {
+            "image": "shopify://shop_images/4.webp",
+            "stretch_image": true,
+            "link_text": "Duda Kropf",
+            "link_url": "",
+            "background": "",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 0
+          }
+        },
+        "item_aGwhYJ": {
+          "type": "item",
+          "settings": {
+            "image": "shopify://shop_images/5.jpg",
+            "stretch_image": true,
+            "link_text": "Virginia",
+            "link_url": "",
+            "background": "",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 0
+          }
+        },
+        "item_pCJpRN": {
+          "type": "item",
+          "settings": {
+            "image": "shopify://shop_images/6.webp",
+            "stretch_image": true,
+            "link_text": "Malu Borges",
+            "link_url": "",
+            "background": "",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 0
+          }
+        },
+        "item_TmwWgw": {
+          "type": "item",
+          "settings": {
+            "image": "shopify://shop_images/7.webp",
+            "stretch_image": true,
+            "link_text": "Antonela Braga",
+            "link_url": "",
+            "background": "",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 0
+          }
+        },
+        "item_twPywy": {
+          "type": "item",
+          "settings": {
+            "image": "shopify://shop_images/8.webp",
+            "stretch_image": true,
+            "link_text": "Ana Castela",
+            "link_url": "",
+            "background": "",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 0
+          }
+        }
+      },
+      "block_order": [
+        "item_en9PLw",
+        "item_bbWWFz",
+        "item_HMbgMH",
+        "item_QxJewY",
+        "item_aGwhYJ",
+        "item_pCJpRN",
+        "item_TmwWgw",
+        "item_twPywy"
+      ],
+      "name": "Blocos de links de imagens",
+      "settings": {
+        "full_width": false,
+        "block_size": "medium",
+        "subheading": "",
+        "title": "A mais favorita das influenciadoras",
+        "content": "",
+        "link_url": "",
+        "link_text": "",
+        "background": "",
+        "background_gradient": "",
+        "text_color": "",
+        "heading_color": "",
+        "heading_gradient": ""
+      }
+    },
+    "revealed_image_on_scroll_D9PNYA": {
+      "type": "revealed-image-on-scroll",
+      "disabled": true,
+      "settings": {
+        "image": "shopify://shop_images/BANNER_REVELAR.jpg",
+        "subheading": "ISSO É VS",
+        "title": "O biquíni perfeito existe, começa pelo preto e continua em cores",
+        "background": "",
+        "text_color_inside": "#ffffff",
+        "text_color_outside": "#000000"
+      }
+    },
+    "featured_collection_ykrrdz": {
+      "type": "featured-collection",
+      "custom_css": [],
+      "settings": {
+        "collection": "fitness",
+        "products": [],
+        "full_width": false,
+        "stack_products": false,
+        "show_progress_bar": false,
+        "products_count": 16,
+        "products_per_row_mobile": "2",
+        "products_per_row_desktop": 4,
+        "subheading": "LANÇAMENTO",
+        "title": "LINHA FITNESS",
+        "content": "",
+        "link_url": "",
+        "link_text": "Ver tudo",
+        "background": "",
+        "background_gradient": "",
+        "text_color": "",
+        "heading_color": "",
+        "heading_gradient": "",
+        "product_card_background": "",
+        "product_card_text_color": ""
+      }
+    },
+    "collection_list_YrtDij": {
+      "type": "collection-list",
+      "blocks": {
+        "collection_9HmTbT": {
+          "type": "collection",
+          "settings": {
+            "collection": "roupas",
+            "image": "shopify://shop_images/roupas.jpg",
+            "subheading": "",
+            "title": "Roupas",
+            "url": "",
+            "heading_tag": "h2",
+            "text_position": "place-self-center text-center",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 30
+          }
+        },
+        "collection_b7CeiP": {
+          "type": "collection",
+          "settings": {
+            "collection": "sale",
+            "image": "shopify://shop_images/sale.jpg",
+            "subheading": "",
+            "title": "",
+            "url": "",
+            "heading_tag": "h2",
+            "text_position": "place-self-center text-center",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 30
+          }
+        },
+        "collection_wh3Dnk": {
+          "type": "collection",
+          "settings": {
+            "collection": "fitness",
+            "image": "shopify://shop_images/Rotina.jpg",
+            "subheading": "",
+            "title": "Fitness",
+            "url": "",
+            "heading_tag": "h2",
+            "text_position": "place-self-center text-center",
+            "text_color": "#ffffff",
+            "overlay_color": "#000000",
+            "overlay_opacity": 30
+          }
+        }
+      },
+      "block_order": [
+        "collection_9HmTbT",
+        "collection_b7CeiP",
+        "collection_wh3Dnk"
+      ],
+      "name": "Lista de coleções",
+      "settings": {
+        "full_width": false,
+        "stack_collections": true,
+        "collections_per_row": 3,
+        "show_progress_bar": false,
+        "subheading": "O QUE VOCÊ PROCURA?",
+        "title": "Compre por categoria",
+        "content": "",
+        "link_url": "",
+        "link_text": "",
+        "background": "",
+        "background_gradient": "",
+        "text_color": "",
+        "heading_color": "",
+        "heading_gradient": ""
+      }
+    },
+    "shop_the_look_Wdhqqi": {
+      "type": "shop-the-look",
+      "blocks": {
+        "product_kF6pty": {
+          "type": "product",
+          "settings": {
+            "product": "top-fita-preto-1",
+            "horizontal_position": 41,
+            "vertical_position": 36
+          }
+        },
+        "product_hpX8DC": {
+          "type": "product",
+          "settings": {
+            "product": "calcinha-fita-preto-1",
+            "horizontal_position": 55,
+            "vertical_position": 67
+          }
+        }
+      },
+      "block_order": [
+        "product_kF6pty",
+        "product_hpX8DC"
+      ],
+      "name": "Compre o look",
+      "settings": {
+        "full_width": false,
+        "stack_mobile": false,
+        "image": "shopify://shop_images/fita-preto.jpg",
+        "title": "Compre o look",
+        "content": "",
+        "background": "",
+        "background_gradient": "",
+        "text_color": "",
+        "heading_color": "",
+        "heading_gradient": "",
+        "product_card_background": "",
+        "product_card_text_color": "",
+        "product_card_mobile_background": "",
+        "product_card_mobile_text_color": "",
+        "background_dots": "#ffffff"
+      }
+    },
+    "faq_cGyNgE": {
+      "type": "faq",
+      "blocks": {
+        "item_npgC8N": {
+          "type": "item",
+          "settings": {
+            "title": "Os produtos da VS são realmente bons?",
+            "content": "<p>As avaliações destacam amplamente a qualidade e o conforto das peças da VS, com muitas clientes ressaltando a excelente qualidade do tecido e a sensação de conforto ao usá-las. A maioria dos clientes também elogia a aparência e o caimento das peças, percebendo-as como peças elegantes e bem ajustadas.</p><p>Se receber e não gostar do produto, <strong>devolvemos 100% do seu dinheiro!</strong></p><p>Basta entrar em contato com nosso suporte e faremos o processo de reembolso sem burocracia.</p><p>A qualidade que você merece ou seu dinheiro de volta!</p>"
+          }
+        },
+        "item_wrG76P": {
+          "type": "item",
+          "settings": {
+            "title": "Como escolher o tamanho certo?",
+            "content": "<p>Na página de cada produto você encontra uma tabela de medidas e um provador virtual que te indicará o tamanho mais adequado de acordo com as suas informações. Se ficar com qualquer dúvida é só entrar em contato com o nosso suporte.</p>"
+          }
+        },
+        "item_GrNd3c": {
+          "type": "item",
+          "settings": {
+            "title": "Comprar na Versiani Swim é seguro?",
+            "content": "<p>Talvez você esteja se perguntando: \"Será que comprar na VS é confiável e seguro?\"<br/><br/>Essa pergunta é muito válida atualmente, e não queremos que você deixe de garantir os seus produtos por causa disso, por isso vamos nos apresentar um pouco melhor!<br/><br/>Temos mais de 150 mil clientes satisfeitos por todo o Brasil e continuamos crescendo dia-a-dia, prezando pela mais alta qualidade dos nossos produtos e satisfação dos clientes.<br/><br/>Todos os nossos produtos apresentam reviews verdadeiros deixados pelos nossos próprios clientes, que atestam as características e as qualidades dos produtos.</p><p>Nosso site preza pelos mais altos padrões de segurança, atestados pelos selos no final do site, e utilizamos certificado SLL que garante a integridade e a segurança de todas as informações transacionadas.<br/><br/>Em caso de qualquer problema durante o processo de compra, nossa equipe está à disposição para te atender e tratar da situação da melhor forma possível.<br/><br/>Produtos sem nenhuma violação com prazo máximo de 7 dias.</p>"
+          }
+        },
+        "item_pQaKFA": {
+          "type": "item",
+          "settings": {
+            "title": "Se eu não gostar, posso devolver?",
+            "content": "<p>Claro!<br/>Produtos sem nenhuma violação com prazo máximo de 7 dias.<br/><br/>Você pode testar o seu produto, se não gostar, nós devolvemos 100% do seu dinheiro.<br/><br/>Os melhores produtos que você já usou ou seu dinheiro de volta.</p>"
+          }
+        },
+        "item_7KqetT": {
+          "type": "item",
+          "disabled": true,
+          "settings": {
+            "title": "Se eu não gostar, posso devolver?",
+            "content": "<p>Claro!<br/><br/>Você pode testar o seu produto, se não gostar, nós devolvemos 100% do seu dinheiro.<br/><br/>Os melhores produtos que você já usou ou seu dinheiro de volta.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "item_npgC8N",
+        "item_wrG76P",
+        "item_GrNd3c",
+        "item_pQaKFA",
+        "item_7KqetT"
+      ],
+      "name": "Perguntas frequentes",
+      "settings": {
+        "full_width": true,
+        "subheading": "",
+        "title": "Perguntas frequentes",
+        "content": "",
+        "team_avatar_width": 160,
+        "support_hours": "",
+        "answer_time": "",
+        "button_text": "",
+        "button_url": "",
+        "text_position": "center",
+        "background": "",
+        "background_gradient": "",
+        "text_color": "",
+        "heading_color": "",
+        "heading_gradient": "",
+        "button_background": "",
+        "button_text_color": "",
+        "accordion_background": "",
+        "accordion_text_color": ""
+      }
+    }
+  },
+  "order": [
+    "slideshow_rKRKrm",
+    "text_with_icons_rtAiYK",
+    "featured_collection_GppBj6",
+    "scrolling_text_r9gYFB",
+    "image_link_blocks_8CkxVV",
+    "revealed_image_on_scroll_D9PNYA",
+    "featured_collection_ykrrdz",
+    "collection_list_YrtDij",
+    "shop_the_look_Wdhqqi",
+    "faq_cGyNgE"
+  ]
+}

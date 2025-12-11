@@ -1,0 +1,122 @@
+<!doctype html>
+    <html class="no-js{% if template.name == 'template_name_here' and 'theme.js' | asset_url | script_tag contains 'theme.js' %} script-theme-enabled{% endif %}{% if template.name == 'template_name_here' and 'vendor.min.js' | asset_url | script_tag contains 'vendor.min.js' %} script-vendor-enabled{% endif %}{% if template.name == 'template_name_here' and 'sections.js' | asset_url | script_tag contains 'sections.js' %} script-sections-enabled{% endif %}"
+    lang="{{ request.locale.iso_code }}" dir="{% render 'direction' %}">{% render 'refresh-datalayer' %}
+    <style>
+/* ———————————————— *
+ * Impede scroll horizontal indesejado em desktop
+ * ———————————————— */
+@media screen and (min-width: 1000px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden !important;
+  }
+
+  /* Se você tiver sliders ou banners "full-width" que usem 100vw, esconda o overflow deles também: */
+  .shopify-section--slideshow,
+  .slideshow__wrapper,
+  .scroll-area,
+  .carousel,
+  .horizontal-scroll {
+    overflow-x: hidden;
+  }
+}
+</style>
+
+    
+    <head>
+      {% if template.name == 'product' %}
+      <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      var salePriceTags = document.getElementsByTagName('sale-price');
+    
+      for (var i = 0; i < salePriceTags.length; i++) {
+        var salePriceTag = salePriceTags[i];
+        if (salePriceTag.classList.contains('text-lg')) {
+          salePriceTag.classList.remove('text-lg');
+        }
+        salePriceTag.classList.add('text-ex-lg', 'text-on-sale');
+      }
+    });
+    </script>
+       {%- endif -%}
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1.0,height=device-height,minimum-scale=1.0">
+        <meta name="theme-color" content="{{ settings.header_background }}">
+        <title>{% if page_title == blank -%}{{- shop.name -}}{%- else -%}{{- page_title -}}{%- if current_page != 1 %} &ndash; {{ 'general.page' | t: page: current_page }}{% endif -%}{%- endif %}</title>{%- if page_description -%}
+        <meta name="description" content="{{ page_description | escape }}">{%- endif -%}
+        <link rel="canonical" href="{{ canonical_url }}">{%- if settings.favicon -%}
+        <link rel="shortcut icon" href="{{ settings.favicon | image_url: width: 96 }}">
+        <link rel="apple-touch-icon" href="{{ settings.favicon | image_url: width: 180 }}">{%- endif -%}{%- comment -%}Few prefetch to increase performance on commonly used third-parties{%- endcomment -%}
+          <script>
+        (function () {
+    
+      document.documentElement.style.opacity = '1';
+      document.addEventListener('DOMContentLoaded', checkScripts);
+    })();
+    
+        </script>
+        {%- render 'social-meta-tags' -%}{%- render 'microdata-schema' -%}{%- render 'css-variables' -%}
+        <link rel="preconnect" href="https://cdn.shopify.com">
+        <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
+        <link rel="dns-prefetch" href="https://productreviews.shopifycdn.com">{%- unless settings.heading_font.system? -%}
+        <link rel="preload" href="{{ settings.heading_font | font_url }}" as="font" type="font/woff2" crossorigin>{%- endunless -%}{%- unless settings.text_font.system? -%}
+        <link rel="preload" href="{{ settings.text_font | font_url }}" as="font" type="font/woff2" crossorigin>{%- endunless -%}{%- render 'js-variables' -%}{{ content_for_header }}{{- 'min.css' | asset_url | stylesheet_tag: preload: true -}}
+        
+    
+    </head>
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>  
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+        <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <body class="{% if settings.show_page_transition %}page-transition{% endif %} {% if settings.zoom_image_on_hover %}zoom-image--enabled{% endif %}"><div style="display:none"> {%- render 'shadow-dom-templates' -%} </div><a href="#main" class="skip-to-content sr-only">{{ 'general.accessibility.skip_to_content' | t }}</a>{%- if request.page_type != 'password' -%}<div style="display:none"> {%- sections 'header-group' -%} </div><div style="display:none"> {%- sections 'overlay-group' -%} </div>{%- if settings.cart_type
+        == 'popover' -%}
+        <cart-notification-drawer open-from="bottom" class="quick-buy-drawer drawer"></cart-notification-drawer>{%- endif -%}{%- endif -%}{%- if request.page_type == 'customers/account' or request.page_type == 'customers/order' or request.page_type == 'customers/addresses' -%}<div style="display:none"> {%- section 'account-banner' -%} </div>{%- endif -%}
+      <main role="main"
+        id="main" class="anchor">{{ content_for_layout }}{%- if request.page_type != 'password' -%}{%- sections 'footer-group' -%}{%- endif -%}</main>
+        <script defer type="module" src="{{ 'sections.js' | asset_url }}"></script>
+        <script defer type="module" src="{{ 'vendor.min.js' | asset_url }}"></script>
+        <script defer type="module" src="{{ 'theme.js' | asset_url }}"></script>
+        <script defer type="module" src="{{ 'tabbed-collections.js' | asset_url }}"></script>
+      <script>
+      feather.replace();
+    </script>
+      <!-- Não remova. Checkout Yampi. -->
+    {% capture yampi_snippet_content %}{% include 'YampiSnippet' %}{% endcapture %} {% unless yampi_snippet_content contains 'Liquid error' %} {% include 'YampiSnippet' %} {% endunless %}
+    <script>
+      var script_loaded = !1;
+    
+    function loadJSscripts() {
+        if (!script_loaded) {
+            observer.disconnect(), script_loaded = !0, document.querySelectorAll("iframe.lazy").forEach(t => {
+                datasrc = t.dataset.src, null != datasrc && (t.src = datasrc)
+            });
+            var t = document.getElementsByTagName("script");
+            for (i = 0; i < t.length; i++)
+                if (null !== t[i].getAttribute("data-src") && (t[i].setAttribute("src", t[i].getAttribute("data-src")), delete t[i].dataset.src), "text/lazyload" == t[i].getAttribute("type")) {
+                    for (var e = document.createElement("script"), a = 0; a < t[i].attributes.length; a++) {
+                        var n = t[i].attributes[a];
+                        e.setAttribute(n.name, n.value)
+                    }
+                    e.type = "text/javascript", e.innerHTML = t[i].innerHTML, t[i].parentNode.removeChild(t[i]), t[i].parentNode.insertBefore(e, t[i])
+                } var r = document.getElementsByTagName("link");
+            for (i = 0; i < r.length; i++) null !== r[i].getAttribute("data-href") && (r[i].setAttribute("href", r[i].getAttribute("data-href")), delete r[i].dataset.href);
+            document.dispatchEvent(new CustomEvent("asyncLazyLoad"))
+        }
+    }
+    var activityEvents = ["mousedown", "mousemove", "keydown", "scroll", "touchstart", "click", "keypress", "touchmove"];
+    activityEvents.forEach(function(t) {
+        window.addEventListener(t, loadJSscripts, !1)
+    }), window.addEventListener ? window.addEventListener("load", function() {}, !1) : window.attachEvent ? window.attachEvent("onload", function() {}) : window.onload = (t => {});
+    </script>
+      
+    <!-- Não remova. Checkout Yampi. --><!-- Não remova. Checkout Yampi. -->
+    {% capture yampi_snippet_content %}{% include 'YampiSnippet' %}{% endcapture %} {% unless yampi_snippet_content contains 'Liquid error' %} {% include 'YampiSnippet' %} {% endunless %}
+    <!-- Não remova. Checkout Yampi. --> <!-- Don't Remove this code. CartPanda App code. -->
+{% capture cartX_snippet_content %}{% include 'cartxCheckoutSnippet' %}{% endcapture %} {% unless cartX_snippet_content contains 'Liquid error' %} {% include 'cartxCheckoutSnippet' %} {% endunless %}
+<!-- Don't Remove this code. CaCartPandartX App code. -->
+</body>
+    <!--Botão whatsapp-->
+<a href="https://api.whatsapp.com/send?phone=553121300825&text="><img src="https://host2b.net/download/imagem/whatsapp-icon.png" style="height:50px; position:fixed; bottom:25px; right:25px; z-index:99999;" data-selector="img"></a>
+<!--Botão whatsapp-->.
+    </html>

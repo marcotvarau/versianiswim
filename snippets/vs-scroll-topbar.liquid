@@ -1,0 +1,200 @@
+{%- comment -%}
+  Versiani — Scroll Topbar v3.0.1 (force-on-scroll)
+  • Sempre visível abaixo do header: qualquer scroll torna visível se já passou o header.
+  • Ignora estados de overlays para VISIBILIDADE (não some); CSS :has() rebaixa p/ “behind”.
+  • Sem smart-hide; sem cooldown; sem observers de overlay (menos chance de travar estado).
+
+
+<div id="vs-scroll-topbar" class="vs-topbar" role="banner" aria-hidden="true" data-vs-topbar-installed>
+  <div class="vs-topbar__inner">
+    <div class="vs-topbar__left">
+      <button class="vs-topbar__btn vs-topbar__btn--menu" aria-label="Abrir menu" title="Menu" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>
+      </button>
+      <button class="vs-topbar__btn vs-topbar__btn--search" aria-label="Buscar" title="Buscar" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 15.5 21 21M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <a class="vs-topbar__center vs-topbar__logo" href="{{ routes.root_url }}" aria-label="{{ shop.name }}">
+      <img src="https://www.versianiswim.com.br/cdn/shop/files/logo_v2.svg?v=1752596998&width=280" alt="{{ shop.name }}" width="280" height="80" loading="lazy" decoding="async">
+    </a>
+
+    <div class="vs-topbar__right">
+      <button class="vs-topbar__btn vs-topbar__btn--cart" aria-label="Abrir carrinho" title="Carrinho" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6h14l-1.2 7.2a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.6L5.2 3.8H3" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+          <circle cx="9" cy="21" r="1.6" fill="currentColor"/><circle cx="17" cy="21" r="1.6" fill="currentColor"/>
+        </svg>
+        <span class="vs-topbar__badge" data-vs-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  :root{
+    --vs-topbar-h: 48px;
+    --vs-topbar-bg: color-mix(in srgb, var(--vs-bg, #ffffff) 68%, transparent);
+    --vs-topbar-fg: var(--vs-ink, #111);
+    --vs-topbar-blur: 10px;
+    --vs-topbar-shadow: 0 8px 18px rgba(0,0,0,.06);
+    --vs-topbar-border: color-mix(in srgb, var(--vs-ink, #111) 12%, transparent);
+    --vs-topbar-z: 999999;   /* padrão: sobre tudo */
+    --vs-topbar-z-behind: 0; /* quando overlay aberto, rebaixa */
+    --vs-topbar-badge-bg: var(--vs-ink, #111);
+    --vs-topbar-badge-fg: #fff;
+  }
+  html.vs-topbar-disabled #vs-scroll-topbar{ display:none !important; }
+
+  #vs-scroll-topbar{
+    position: fixed; inset: 0 0 auto 0;
+    background: var(--vs-topbar-bg); color: var(--vs-topbar-fg);
+    -webkit-backdrop-filter: saturate(140%) blur(var(--vs-topbar-blur));
+    backdrop-filter: saturate(140%) blur(var(--vs-topbar-blur));
+    border-bottom: 1px solid var(--vs-topbar-border);
+    box-shadow: var(--vs-topbar-shadow);
+    padding-top: max(env(safe-area-inset-top), 0px);
+    transform: translateY(calc(-100% - env(safe-area-inset-top)));
+    opacity: 0; visibility: hidden; pointer-events: none; display: none;
+    transition: transform .22s ease, opacity .16s ease, visibility .16s linear;
+    z-index: var(--vs-topbar-z);
+    will-change: transform, opacity;
+  }
+  #vs-scroll-topbar.is-visible{ transform: translateY(0); opacity: 1; visibility: visible; pointer-events: auto; display: block; }
+  #vs-scroll-topbar.vs-topbar--behind{ z-index: var(--vs-topbar-z-behind); pointer-events: none; }
+
+  .vs-topbar__inner{ height: var(--vs-topbar-h); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding-inline: 10px; }
+  .vs-topbar__left, .vs-topbar__right{ display:flex; align-items:center; gap:6px; }
+  .vs-topbar__left{ justify-content:flex-start; } .vs-topbar__right{ justify-content:flex-end; }
+
+  .vs-topbar__btn{ appearance:none; border:0; background:transparent; color: currentColor; width: 36px; height: 36px; display:grid; place-items:center; border-radius: 999px; cursor: pointer; outline: none; touch-action: manipulation; }
+  .vs-topbar__btn:focus-visible{ box-shadow: 0 0 0 2px color-mix(in srgb, var(--vs-topbar-fg) 22%, transparent); }
+  .vs-topbar__btn svg{ width: 20px; height: 20px; }
+
+  .vs-topbar__center{ display:flex; align-items:center; justify-content:center; min-width:0; }
+  .vs-topbar__logo img{ height: calc(var(--vs-topbar-h) - 14px); width: auto; display:block; object-fit: contain; }
+
+  .vs-topbar__badge{ position: absolute; transform: translate(9px, -9px); min-width: 16px; height: 16px; padding: 0 5px; border-radius: 999px; background: var(--vs-topbar-badge-bg); color: var(--vs-topbar-badge-fg); font-size: 10px; line-height: 16px; text-align: center; }
+  .vs-topbar__btn--cart{ position: relative; }
+
+  @media (prefers-reduced-motion: reduce){ #vs-scroll-topbar{ transition: none; } }
+
+  /* FAIL-SAFE :has() — rebaixa SEMPRE que um overlay real estiver aberto */
+  html:has(#vs-cart-root[aria-hidden="false"]) #vs-scroll-topbar,
+  html:has(.vs-cart[aria-hidden="false"]) #vs-scroll-topbar,
+  html:has(#vs-var-sheet[aria-hidden="false"]) #vs-scroll-topbar,
+  html:has(.vs-sheet[aria-hidden="false"]) #vs-scroll-topbar,
+  html:has(#cart-drawer[open]) #vs-scroll-topbar,
+  html:has(cart-drawer[open]) #vs-scroll-topbar,
+  html:has(#CartDrawer[open]) #vs-scroll-topbar,
+  html:has(.cart-drawer.active) #vs-scroll-topbar,
+  html:has(#search-drawer[open]) #vs-scroll-topbar,
+  html:has(details#search-drawer[open]) #vs-scroll-topbar,
+  html:has(details-modal#search-drawer[open]) #vs-scroll-topbar,
+  html:has(.panel__wrapper.is-open) #vs-scroll-topbar,
+  html:has(.panel__wrapper.open) #vs-scroll-topbar{
+    z-index: var(--vs-topbar-z-behind) !important;
+    pointer-events: none !important;
+  }
+</style>
+
+<script>
+(function(){
+  var bar = document.getElementById('vs-scroll-topbar'); if(!bar) return;
+  if(document.documentElement.classList.contains('vs-topbar-disabled')) return;
+
+  /* ===== Config ===== */
+  var REVEAL_PAD = 8; // aparece logo após passar do header
+
+  /* ===== Utils ===== */
+  function cssVarInt(name){
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    if(!v) return null; var n = parseInt(String(v).replace(/[^0-9]/g,''), 10);
+    return isNaN(n) ? null : n;
+  }
+  function headerHeight(){
+    var byVar = cssVarInt('--header-height'); if(byVar && byVar > 30) return byVar;
+    var ids = ['shopify-section-header','shopify-section-sections--header','header'];
+    for (var i=0;i<ids.length;i++){ var n = document.getElementById(ids[i]); if(n && n.offsetHeight) return n.offsetHeight; }
+    var s = document.querySelector('store-header.header, header, .site-header, .header, .shopify-section--header');
+    var h = s && s.offsetHeight ? s.offsetHeight : 90;
+    return Math.max(48, h);
+  }
+  function getY(){ return window.pageYOffset || document.documentElement.scrollTop || 0; }
+  function belowHeader(){ return getY() >= (threshold + REVEAL_PAD); }
+
+  var threshold = headerHeight();
+
+  function setVisible(v){
+    bar.classList.toggle('is-visible', v);
+    bar.setAttribute('aria-hidden', v ? 'false' : 'true');
+  }
+
+  function recompute(){ setVisible(belowHeader()); }
+
+  // Inicializa (já mostra se a página abrir deslocada)
+  recompute();
+
+  // Mostra/oculta em QUALQUER movimento de scroll (sem cooldown)
+  var ticking = false;
+  function onScroll(){
+    if(ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){
+      // força aparecer se abaixo do header — sempre responde ao scroll
+      setVisible(belowHeader());
+      ticking = false;
+    });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', function(){ threshold = headerHeight(); recompute(); }, {passive:true});
+
+  /* Gatilhos de ação (opcional — mantém integrações) */
+  function tryClick(selectors){
+    for (var i=0;i<selectors.length;i++){
+      var t=document.querySelector(selectors[i]); if(t){
+        try{ t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); } catch(e){ try{ t.click(); }catch(_){} }
+        return true;
+      }
+    } return false;
+  }
+  function openMenu(){
+    if(tryClick(['[aria-controls="header-sidebar-menu"]','header .tap-area[aria-controls]','[data-panel-toggle]','.js-open-panel','[data-drawer-trigger][data-target*="menu"]','[data-drawer="menu"]'])) return;
+    var panel=document.querySelector('div.panel__wrapper,.panel__wrapper'); if(panel){
+      var cs=getComputedStyle(panel);
+      if(cs.display==='none'||panel.hasAttribute('hidden')){ panel.style.setProperty('display','block','important'); panel.removeAttribute('hidden'); }
+      panel.classList.add('open','is-open','active'); panel.setAttribute('open','');
+    }
+  }
+  function openSearch(){
+    if(tryClick(['a[aria-controls="search-drawer"]','header .tap-area[aria-controls="search-drawer"]','[data-drawer-trigger][data-target*="search"]','[data-drawer="search"]'])) return;
+    var dm=document.getElementById('search-drawer')||document.querySelector('details-modal#search-drawer, details#search-drawer');
+    if(dm){ if(typeof dm.open==='function'){ dm.open(); } else { dm.setAttribute('open',''); dm.classList.add('active'); } }
+    else { window.location.href='{{ routes.search_url }}'; }
+  }
+  function openCart(){
+    if(window.VersianiCart && typeof window.VersianiCart.open==='function'){ window.VersianiCart.open(); return; }
+    if(tryClick(['[data-vs-cart-open]','#vs-cart-icon','#cart-icon-bubble','.header__icon--cart','[data-cart-toggle]','.js-drawer-open-cart','[data-action="open-cart"]'])) return;
+    var cd=document.getElementById('vs-cart-root')||document.querySelector('.vs-cart'); if(cd){ cd.hidden=false; cd.setAttribute('aria-hidden','false'); }
+  }
+
+  bar.querySelector('.vs-topbar__btn--menu')  .addEventListener('click', openMenu);
+  bar.querySelector('.vs-topbar__btn--search').addEventListener('click', openSearch);
+  bar.querySelector('.vs-topbar__btn--cart')  .addEventListener('click', openCart);
+
+  // Badge do carrinho
+  var badge = bar.querySelector('[data-vs-cart-count]');
+  function setCount(n){ if(!badge) return; n = Number(n||0); if(n>0){ badge.textContent = n; badge.hidden = false; } else { badge.textContent=''; badge.hidden = true; } }
+  setCount({{ cart.item_count | default: 0 }});
+  window.addEventListener('cart:updated', function(e){
+    var c = (e && e.detail && (e.detail.item_count ?? e.detail.cart?.item_count)) || null;
+    if(c != null) setCount(c);
+  }, {passive:true});
+  window.addEventListener('cart:change',  function(e){
+    var c = (e && e.detail && (e.detail.cart?.item_count ?? e.detail.item_count)) || null;
+    if(c != null) setCount(c);
+  }, {passive:true});
+})();
+</script>
+{%- endcomment -%}
